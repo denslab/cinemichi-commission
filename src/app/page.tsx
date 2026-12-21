@@ -1,11 +1,10 @@
 import { Showcase } from "@/components/showcase";
-import { PLACEHOLDER_WORKS } from "@/lib/placeholder-works";
+import { isSketch, listWorks } from "@/lib/catalog";
 
-// Sketch: tiles are placeholders until real works from Supabase are wired in (src/lib/data.ts).
-export default function Home() {
+export default async function Home() {
   return (
     <main className="w-full">
-      <Showcase works={PLACEHOLDER_WORKS} />
+      <Showcase works={await listWorks()} sketch={isSketch()} />
     </main>
   );
 }
