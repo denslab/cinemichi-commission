@@ -1,0 +1,107 @@
+/* ==========================================================================
+   Commission by Cinemichi Production: Dens-UI theme, three colours only.
+
+   Tiffany blue  #81D8D0   accent fields (header slab, marks)
+   Graphite      #28323B   ink and the gallery folder
+   Lychee white  #FEFFEF   page ground
+
+   Every other token is one of the three, or a mix of two of them.
+   Contrast: graphite on lychee 12.9:1, graphite on Tiffany 7.9:1,
+   Tiffany on graphite 7.9:1. Lychee text on Tiffany (1.6:1) is never used.
+   Loaded after dens-ui.css, so these values win. Light only for now.
+   ========================================================================== */
+
+:root {
+  --tiffany: #81d8d0;
+  --graphite: #28323b;
+  --lychee: #feffef;
+
+  --radius: 0px;
+
+  --background: var(--lychee);
+  --foreground: var(--graphite);
+  --surface: color-mix(in srgb, var(--graphite) 4%, var(--lychee));
+  --card: var(--lychee);
+  --card-foreground: var(--graphite);
+  --popover: var(--lychee);
+  --popover-foreground: var(--graphite);
+
+  --brand: var(--tiffany);
+  --brand-foreground: var(--graphite);
+  --primary: var(--graphite);
+  --primary-foreground: var(--lychee);
+
+  --secondary: color-mix(in srgb, var(--graphite) 7%, var(--lychee));
+  --secondary-foreground: var(--graphite);
+  --muted: color-mix(in srgb, var(--graphite) 6%, var(--lychee));
+  --muted-foreground: color-mix(in srgb, var(--graphite) 74%, var(--lychee));
+  --accent: color-mix(in srgb, var(--tiffany) 30%, var(--lychee));
+  --accent-foreground: var(--graphite);
+
+  --highlight: var(--tiffany);
+  --highlight-foreground: var(--graphite);
+  --soft: color-mix(in srgb, var(--tiffany) 40%, var(--lychee));
+  --soft-foreground: var(--graphite);
+  --success: var(--soft);
+  --success-foreground: var(--graphite);
+  --warning: var(--soft);
+  --warning-foreground: var(--graphite);
+  --info: var(--graphite);
+  --info-foreground: var(--lychee);
+  --destructive: var(--graphite);
+  --destructive-foreground: var(--lychee);
+
+  --border: color-mix(in srgb, var(--graphite) 13%, var(--lychee));
+  --input: color-mix(in srgb, var(--graphite) 20%, var(--lychee));
+  --ring: var(--graphite);
+
+  --rail: var(--graphite);
+  --rail-foreground: var(--lychee);
+
+  /* Flat, Swiss-style: hairlines separate panels, not shadows. Popovers keep a small lift. */
+  --elevation-panel: none;
+  --elevation-raised: 0 2px 6px rgb(40 50 59 / 0.08), 0 12px 28px -12px rgb(40 50 59 / 0.24);
+}
+
+/* Inside the graphite folder the roles flip: lychee ink, Tiffany focus. */
+.surface-ink {
+  --foreground: var(--lychee);
+  --muted-foreground: color-mix(in srgb, var(--lychee) 68%, var(--graphite));
+  --border: color-mix(in srgb, var(--lychee) 12%, var(--graphite));
+  --muted: color-mix(in srgb, var(--lychee) 7%, var(--graphite));
+  --ring: var(--tiffany);
+  color: var(--foreground);
+}
+
+@theme inline {
+  /* Type: BF Modernista for the brand, BF Modernista Solid for component text (src/styles/fonts.css).
+     Declared here because dens-ui.css inlines --font-sans; the later @theme value wins. */
+  --font-sans: "BF Modernista Solid", ui-sans-serif, system-ui, sans-serif;
+  --font-brand: "BF Modernista", "BF Modernista Solid", ui-sans-serif, system-ui, sans-serif;
+  --color-tiffany: var(--tiffany);
+  --color-graphite: var(--graphite);
+  --color-lychee: var(--lychee);
+}
+
+@layer base {
+  /* Solid stops at 500 and the brand cut at 700: never fake a bold in between. */
+  html {
+    font-synthesis-weight: none;
+  }
+  /* No radius anywhere (user's rule). Dens-UI components hard-code rounded-*
+     classes, so this rule wins over all of them. */
+  *,
+  *::before,
+  *::after {
+    border-radius: 0 !important;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--tiffany) 55%, transparent);
+    color: var(--graphite);
+  }
+  .surface-ink ::selection {
+    background: var(--tiffany);
+    color: var(--graphite);
+  }
+}
+
