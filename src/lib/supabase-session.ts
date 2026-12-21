@@ -10,8 +10,10 @@ import { env } from "./env";
  * Public pages keep using supabasePublic() through src/lib/data.ts.
  */
 export async function supabaseSession() {
-  const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = env.supabase();
+  // cookies() first: it marks the route dynamic, so a build without Supabase
+  // env (CI) never reaches env.supabase() while prerendering.
   const cookieStore = await cookies();
+  const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = env.supabase();
   return createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     cookies: {
       getAll: () => cookieStore.getAll(),
