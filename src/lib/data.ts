@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { env } from "./env";
+import type { MemberSlug } from "./members";
 import { renditionUrl } from "./media/url";
 import { supabasePublic } from "./supabase";
 
@@ -30,11 +31,15 @@ export type PublicAsset = {
 export type WorkSummary = {
   id: string;
   slug: string;
+  memberSlug: MemberSlug;
   kind: "commission" | "collaboration";
   title: string;
   clientName: string | null;
   summary: string | null;
   shotOn: string | null;
+  place: string | null;
+  camera: string | null;
+  lenses: string[];
   cover: PublicAsset | null;
 };
 export type Work = WorkSummary & { assets: PublicAsset[] };
@@ -70,25 +75,33 @@ function toAsset(row: AssetRow): PublicAsset {
 type WorkRow = {
   id: string;
   slug: string;
+  member_slug: MemberSlug;
   kind: WorkSummary["kind"];
   title: string;
   client_name: string | null;
   summary: string | null;
   shot_on: string | null;
+  place: string | null;
+  camera: string | null;
+  lenses: string[] | null;
   cover: AssetRow | null;
 };
 
-const WORK_COLS = `id, slug, kind, title, client_name, summary, shot_on, cover:assets!works_cover_asset_fk(${ASSET_COLS})`;
+const WORK_COLS = `id, slug, member_slug, kind, title, client_name, summary, shot_on, place, camera, lenses, cover:assets!works_cover_asset_fk(${ASSET_COLS})`;
 
 function toSummary(row: WorkRow): WorkSummary {
   return {
     id: row.id,
     slug: row.slug,
+    memberSlug: row.member_slug,
     kind: row.kind,
     title: row.title,
     clientName: row.client_name,
     summary: row.summary,
     shotOn: row.shot_on,
+    place: row.place,
+    camera: row.camera,
+    lenses: row.lenses ?? [],
     cover: row.cover ? toAsset(row.cover) : null,
   };
 }

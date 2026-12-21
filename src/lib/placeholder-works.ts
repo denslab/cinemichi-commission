@@ -74,12 +74,3 @@ export const PLACEHOLDER_WORKS: PlaceholderWork[] = Array.from({ length: 22 }, (
   };
 });
 
-export function getPlaceholderWork(slug: string) {
-  const index = PLACEHOLDER_WORKS.findIndex((w) => w.slug === slug);
-  if (index < 0) return null;
-  return {
-    work: PLACEHOLDER_WORKS[index],
-    previous: PLACEHOLDER_WORKS[index - 1] ?? null,
-    next: PLACEHOLDER_WORKS[index + 1] ?? null,
-  };
-}

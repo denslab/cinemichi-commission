@@ -12,8 +12,9 @@ import {
   AnimatedTabsTrigger,
 } from "@/components/dens-pro/animated-tabs/animated-tabs";
 import { MasonryFeed } from "@/components/dens-pro/masonry-feed/masonry-feed";
+import { Photo } from "@/components/photo";
+import type { WorkCard } from "@/lib/catalog-types";
 import { MEMBERS } from "@/lib/members";
-import type { PlaceholderWork } from "@/lib/placeholder-works";
 
 const TABS = [{ slug: "all", name: "All" }, ...MEMBERS];
 
@@ -38,9 +39,11 @@ function Field({ label, value }: { label: string; value: string }) {
 function Index({
   tab,
   works,
+  sketch,
 }: {
   tab: (typeof TABS)[number];
-  works: PlaceholderWork[];
+  works: WorkCard[];
+  sketch: boolean;
 }) {
   const commission = works.filter((w) => w.kind === "commission").length;
   const video = works.filter((w) => w.medium === "video").length;
@@ -52,7 +55,7 @@ function Index({
     >
       <div className="flex items-baseline justify-between gap-4 text-[11px] text-graphite/80">
         <p>{all ? "Cinemichi Production" : "Member"}</p>
-        <p>Placeholder figures</p>
+        {sketch && <p>Placeholder figures</p>}
       </div>
       <p className="mt-2 text-3xl font-medium tracking-[-0.03em] sm:text-4xl">
         {all ? "All members" : tab.name}
@@ -70,13 +73,7 @@ function Index({
   );
 }
 
-function Tile({
-  work,
-  showMember,
-}: {
-  work: PlaceholderWork;
-  showMember: boolean;
-}) {
+function Tile({ work, showMember }: { work: WorkCard; showMember: boolean }) {
   const [w, h] = work.ratio;
   return (
     <Link
@@ -88,21 +85,36 @@ function Tile({
           className="relative grid place-items-center bg-graphite/[0.06] transition-colors duration-200 group-hover:bg-tiffany/25"
           style={{ aspectRatio: `${w} / ${h}` }}
         >
-          {work.medium === "video" ? (
-            <PlayIcon aria-hidden className="size-5 text-muted-foreground" />
+          {work.cover && work.cover.sources.length ? (
+            <Photo
+              asset={work.cover}
+              sizes="(min-width: 1280px) 17vw, (min-width: 768px) 25vw, 50vw"
+              className="absolute inset-0 size-full object-cover"
+            />
           ) : (
-            <ImageIcon aria-hidden className="size-5 text-muted-foreground" />
+            <>
+              {work.medium === "video" ? (
+                <PlayIcon
+                  aria-hidden
+                  className="size-5 text-muted-foreground"
+                />
+              ) : (
+                <ImageIcon
+                  aria-hidden
+                  className="size-5 text-muted-foreground"
+                />
+              )}
+              <span className="absolute bottom-2 right-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                {w}:{h}
+              </span>
+            </>
           )}
-          <span className="absolute left-2.5 top-2 text-[11px] text-muted-foreground">
-            {work.kind === "commission" ? "Commission" : "Collaboration"}
-          </span>
-          <span className="absolute bottom-2 right-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-            {w}:{h}
-          </span>
         </div>
         <div className="px-3 py-2.5">
           <h3 className="truncate text-sm font-medium">{work.title}</h3>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            {work.kind === "commission" ? "Commission" : "Collaboration"}
+            {" · "}
             {showMember
               ? work.memberName
               : work.medium === "video"
@@ -115,7 +127,13 @@ function Tile({
   );
 }
 
-export function Showcase({ works }: { works: PlaceholderWork[] }) {
+export function Showcase({
+  works,
+  sketch,
+}: {
+  works: WorkCard[];
+  sketch: boolean;
+}) {
   const [active, setActive] = React.useState("all");
   const tab = TABS.find((t) => t.slug === active) ?? TABS[0];
   const worksOf = (slug: string) =>
@@ -134,7 +152,7 @@ export function Showcase({ works }: { works: PlaceholderWork[] }) {
             </span>
           </h1>
         </div>
-        <Index tab={tab} works={worksOf(tab.slug)} />
+        <Index tab={tab} works={worksOf(tab.slug)} sketch={sketch} />
       </div>
 
       <div className="border-b border-border">
@@ -155,9 +173,11 @@ export function Showcase({ works }: { works: PlaceholderWork[] }) {
       <AnimatedTabsPanels className="bg-surface p-3 sm:p-6">
         {TABS.map((t) => (
           <AnimatedTabsContent key={t.slug} value={t.slug}>
-            <p className="mb-3 text-[11px] text-muted-foreground sm:mb-4">
-              Sketch: placeholder tiles and figures, not real work.
-            </p>
+            {sketch && (
+              <p className="mb-3 text-[11px] text-muted-foreground sm:mb-4">
+                Sketch: placeholder tiles and figures, not real work.
+              </p>
+            )}
             {active === t.slug && (
               <MasonryFeed
                 aria-label={t.slug === "all" ? "All work" : `Work by ${t.name}`}
@@ -174,7 +194,9 @@ export function Showcase({ works }: { works: PlaceholderWork[] }) {
                 gap={12}
                 empty={
                   <p className="py-24 text-center text-sm text-muted-foreground">
-                    {t.name} hasn&apos;t published any work yet.
+                    {t.slug === "all"
+                      ? "No work has been published yet."
+                      : `${t.name} hasn't published any work yet.`}
                   </p>
                 }
                 end={<span className="sr-only">End of list</span>}
