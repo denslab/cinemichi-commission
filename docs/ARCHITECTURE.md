@@ -77,6 +77,16 @@ Hitungan kasar dengan asumsi 1 sesi = 40 foto, orang membuka galeri lalu 10 foto
 
 Yang paling cepat habis di Vercel adalah **Fast Data Transfer** (bandwidth CDN), bukan function atau Supabase. Kalau nanti trafik besar, `MEDIA_BASE_URL` bisa diarahkan ke proxy lain (misalnya Cloudflare Worker yang sudah dipakai proyek Denslab lain) tanpa mengubah kode; URL dan tanda tangannya tetap sama.
 
+## Login admin
+
+- Member masuk lewat **Google** (Supabase Auth, alur PKCE di server). Tombol di `/login` memanggil Server Action `signInWithGoogle`; Google → Supabase → `/auth/callback` menukar `code` jadi cookie sesi.
+- Hanya email di `members.email` yang dianggap member. Kolom ini tidak bisa dibaca anon/authenticated (grant per kolom). Fungsi `private.current_member()` (SECURITY DEFINER, di luar skema API) mencocokkan email JWT + provider `google`; `public.current_member()` adalah pembungkus INVOKER untuk RPC.
+- **RLS adalah penjaga sebenarnya**: member hanya bisa membaca draf, membuat, mengubah, menghapus `works` miliknya, dan mengurutkan/memilih cover dari `assets` karyanya. `member_slug` tidak bisa diubah (grant kolom), cover harus foto dari karya yang sama (trigger).
+- `src/proxy.ts` hanya berjalan di `/admin/*`: menyegarkan cookie sesi dan mengarahkan pengunjung tanpa sesi ke `/login`. Halaman publik tidak tersentuh sehingga tetap statis dan ter-cache CDN.
+- Setiap halaman admin dan Server Action memanggil `requireMember()` (`src/lib/admin.ts`). Klien berbasis cookie (`supabaseSession`) tidak boleh dipakai di dalam `'use cache'`.
+- Setelah perubahan, action memanggil `revalidateTag(TAGS.works / TAGS.work(slug), "max")`.
+- Foto tetap masuk lewat Telegram dengan `#slug` di caption; panel hanya mengatur detail, urutan, cover, dan status publikasi.
+
 ## Batasan yang perlu diingat
 
 - Bot API hanya bisa **mengunduh ≤ 20 MB** dan **mengunggah ≤ 50 MB**. File asli yang lebih besar diimpor lewat skrip dari file lokal (≤ 50 MB). File asli > 50 MB tetap aman di Telegram Drive, hanya tidak diproses otomatis.

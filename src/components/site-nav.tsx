@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Suspense } from "react";
+import { useSelectedLayoutSegment } from "next/navigation";
 import { LockIcon } from "lucide-react";
 import { SmartNavbar } from "@/components/dens-pro/smart-navbar/smart-navbar";
 import { NavbarActions, NavbarBrand } from "@/components/ui/navbar";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 /** A small square-cornered folder: the site's mark. */
@@ -19,9 +24,39 @@ function FolderMark() {
   );
 }
 
-export function SiteNav() {
-  const onLogin = usePathname() === "/login";
+function LockButton({ active }: { active: boolean }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          className={cn(
+            "size-14 border-l border-border",
+            active && "bg-accent",
+          )}
+        >
+          <Link
+            href="/login"
+            aria-label="Admin sign in"
+            aria-current={active ? "page" : undefined}
+          >
+            <LockIcon />
+          </Link>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">Admin sign in</TooltipContent>
+    </Tooltip>
+  );
+}
 
+function CurrentLockButton() {
+  const segment = useSelectedLayoutSegment();
+  return <LockButton active={segment === "login" || segment === "admin"} />;
+}
+
+export function SiteNav() {
   return (
     <SmartNavbar
       aria-label="Main"
@@ -34,25 +69,16 @@ export function SiteNav() {
           <span className="grid size-14 place-items-center bg-tiffany">
             <FolderMark />
           </span>
-          <span className="font-brand pl-1 text-[15px] font-bold tracking-[0.01em]">Cinemichi</span>
+          <span className="font-brand pl-1 text-[15px] font-bold tracking-[0.01em]">
+            Cinemichi
+          </span>
         </Link>
       </NavbarBrand>
       <NavbarActions className="ml-auto md:ml-auto">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className={cn("size-14 border-l border-border", onLogin && "bg-accent")}
-            >
-              <Link href="/login" aria-label="Admin sign in" aria-current={onLogin ? "page" : undefined}>
-                <LockIcon />
-              </Link>
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom">Admin sign in</TooltipContent>
-        </Tooltip>
+        {/* URL-dependent, so it sits in Suspense: dynamic routes like /admin/works/[id] prerender a shell. */}
+        <Suspense fallback={<LockButton active={false} />}>
+          <CurrentLockButton />
+        </Suspense>
       </NavbarActions>
     </SmartNavbar>
   );
