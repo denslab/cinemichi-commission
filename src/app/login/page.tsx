@@ -21,7 +21,7 @@ function GoogleMark() {
 // Sketch: the button is not connected to Supabase Auth yet.
 export default function LoginPage() {
   return (
-    <main className="mx-auto grid w-full max-w-6xl flex-1 border-x border-border lg:grid-cols-[minmax(0,1fr)_380px]">
+    <main className="grid w-full flex-1 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_480px]">
       <section className="flex flex-col px-5 pb-10 pt-6 sm:px-8 sm:pt-8">
         <Link
           href="/"
@@ -35,7 +35,7 @@ export default function LoginPage() {
           <span className="grid size-10 place-items-center bg-rail text-lychee">
             <LockIcon aria-hidden className="size-4" />
           </span>
-          <h1 className="mt-6 text-[clamp(2.5rem,8vw,4rem)] font-medium leading-[0.95] tracking-[-0.04em]">
+          <h1 className="mt-6 font-brand text-[clamp(2.25rem,8vw,4rem)] leading-[0.95] tracking-[-0.02em]">
             Admin sign in
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">

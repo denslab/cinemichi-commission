@@ -74,12 +74,20 @@
 }
 
 @theme inline {
+  /* Type: BF Modernista for the brand, BF Modernista Solid for component text (src/styles/fonts.css).
+     Declared here because dens-ui.css inlines --font-sans; the later @theme value wins. */
+  --font-sans: "BF Modernista Solid", ui-sans-serif, system-ui, sans-serif;
+  --font-brand: "BF Modernista", "BF Modernista Solid", ui-sans-serif, system-ui, sans-serif;
   --color-tiffany: var(--tiffany);
   --color-graphite: var(--graphite);
   --color-lychee: var(--lychee);
 }
 
 @layer base {
+  /* Solid stops at 500 and the brand cut at 700: never fake a bold in between. */
+  html {
+    font-synthesis-weight: none;
+  }
   /* No radius anywhere (user's rule). Dens-UI components hard-code rounded-*
      classes, so this rule wins over all of them. */
   *,

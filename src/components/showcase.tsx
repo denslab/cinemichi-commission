@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { ImageIcon, PlayIcon } from "lucide-react";
 import {
   AnimatedTabs,
@@ -26,26 +27,42 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <p className="text-[11px] text-graphite/80">{label}</p>
-      <p className="mt-1 text-2xl font-medium tabular-nums tracking-[-0.02em] sm:text-[28px]">{value}</p>
+      <p className="mt-1 text-2xl font-medium tabular-nums tracking-[-0.02em] sm:text-[28px]">
+        {value}
+      </p>
     </div>
   );
 }
 
 /** The Tiffany index block. It follows the selected member. */
-function Index({ tab, works }: { tab: (typeof TABS)[number]; works: PlaceholderWork[] }) {
+function Index({
+  tab,
+  works,
+}: {
+  tab: (typeof TABS)[number];
+  works: PlaceholderWork[];
+}) {
   const commission = works.filter((w) => w.kind === "commission").length;
   const video = works.filter((w) => w.medium === "video").length;
   const all = tab.slug === "all";
   return (
-    <aside aria-live="polite" className="flex flex-col bg-tiffany p-5 text-graphite sm:p-6">
+    <aside
+      aria-live="polite"
+      className="flex flex-col bg-tiffany p-5 text-graphite sm:p-6"
+    >
       <div className="flex items-baseline justify-between gap-4 text-[11px] text-graphite/80">
         <p>{all ? "Cinemichi Production" : "Member"}</p>
         <p>Placeholder figures</p>
       </div>
-      <p className="mt-2 text-3xl font-medium tracking-[-0.03em] sm:text-4xl">{all ? "All members" : tab.name}</p>
+      <p className="mt-2 text-3xl font-medium tracking-[-0.03em] sm:text-4xl">
+        {all ? "All members" : tab.name}
+      </p>
       <div className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-graphite/20 pt-5 lg:mt-auto">
         <Field label="Works" value={pad(works.length)} />
-        <Field label={all ? "Members" : "Videos"} value={pad(all ? MEMBERS.length : video)} />
+        <Field
+          label={all ? "Members" : "Videos"}
+          value={pad(all ? MEMBERS.length : video)}
+        />
         <Field label="Commission" value={pad(commission)} />
         <Field label="Collaboration" value={pad(works.length - commission)} />
       </div>
@@ -53,47 +70,68 @@ function Index({ tab, works }: { tab: (typeof TABS)[number]; works: PlaceholderW
   );
 }
 
-function Tile({ work, showMember }: { work: PlaceholderWork; showMember: boolean }) {
+function Tile({
+  work,
+  showMember,
+}: {
+  work: PlaceholderWork;
+  showMember: boolean;
+}) {
   const [w, h] = work.ratio;
   return (
-    <article className="border border-border bg-lychee transition-colors duration-200 hover:border-graphite/40">
-      <div className="relative grid place-items-center bg-graphite/[0.06]" style={{ aspectRatio: `${w} / ${h}` }}>
-        {work.medium === "video" ? (
-          <PlayIcon aria-hidden className="size-5 text-muted-foreground" />
-        ) : (
-          <ImageIcon aria-hidden className="size-5 text-muted-foreground" />
-        )}
-        <span className="absolute left-2.5 top-2 text-[11px] text-muted-foreground">
-          {work.kind === "commission" ? "Commission" : "Collaboration"}
-        </span>
-        <span className="absolute bottom-2 right-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-          {w}:{h}
-        </span>
-      </div>
-      <div className="px-3 py-2.5">
-        <h3 className="truncate text-sm font-medium">Untitled project</h3>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {showMember ? work.memberName : work.medium === "video" ? "Video" : "Photo"}
-        </p>
-      </div>
-    </article>
+    <Link
+      href={`/works/${work.slug}`}
+      className="group block border border-border bg-lychee transition-colors duration-200 hover:border-graphite/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <article>
+        <div
+          className="relative grid place-items-center bg-graphite/[0.06] transition-colors duration-200 group-hover:bg-tiffany/25"
+          style={{ aspectRatio: `${w} / ${h}` }}
+        >
+          {work.medium === "video" ? (
+            <PlayIcon aria-hidden className="size-5 text-muted-foreground" />
+          ) : (
+            <ImageIcon aria-hidden className="size-5 text-muted-foreground" />
+          )}
+          <span className="absolute left-2.5 top-2 text-[11px] text-muted-foreground">
+            {work.kind === "commission" ? "Commission" : "Collaboration"}
+          </span>
+          <span className="absolute bottom-2 right-2.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+            {w}:{h}
+          </span>
+        </div>
+        <div className="px-3 py-2.5">
+          <h3 className="truncate text-sm font-medium">{work.title}</h3>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            {showMember
+              ? work.memberName
+              : work.medium === "video"
+                ? "Video"
+                : "Photo"}
+          </p>
+        </div>
+      </article>
+    </Link>
   );
 }
 
 export function Showcase({ works }: { works: PlaceholderWork[] }) {
   const [active, setActive] = React.useState("all");
   const tab = TABS.find((t) => t.slug === active) ?? TABS[0];
-  const worksOf = (slug: string) => (slug === "all" ? works : works.filter((w) => w.member === slug));
+  const worksOf = (slug: string) =>
+    slug === "all" ? works : works.filter((w) => w.member === slug);
 
   return (
     <AnimatedTabs value={active} onValueChange={setActive} className="gap-0">
-      <div className="grid border-b border-border lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid border-b border-border lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_480px]">
         <div className="flex items-end px-5 pb-8 pt-14 sm:px-8 sm:pb-10 sm:pt-24">
-          <h1 className="inline-flex flex-col items-end">
-            <span className="text-[clamp(3.25rem,13vw,6rem)] font-medium leading-[0.9] tracking-[-0.045em]">
+          <h1 className="inline-flex flex-col items-end font-brand">
+            <span className="text-[clamp(2.75rem,11.5vw,6rem)] font-normal leading-[0.9] tracking-[-0.02em]">
               Commission
             </span>
-            <span className="mt-2 text-sm font-medium tracking-[-0.01em] sm:text-base">by Cinemichi Production</span>
+            <span className="mt-2 text-sm sm:text-base">
+              by Cinemichi Production
+            </span>
           </h1>
         </div>
         <Index tab={tab} works={worksOf(tab.slug)} />
@@ -125,10 +163,14 @@ export function Showcase({ works }: { works: PlaceholderWork[] }) {
                 aria-label={t.slug === "all" ? "All work" : `Work by ${t.name}`}
                 items={worksOf(t.slug)}
                 getKey={(w) => w.id}
-                estimateHeight={(w, col) => (col * w.ratio[1]) / w.ratio[0] + CAPTION_HEIGHT}
-                renderItem={(w) => <Tile work={w} showMember={t.slug === "all"} />}
-                minColumnWidth={150}
-                maxColumns={4}
+                estimateHeight={(w, col) =>
+                  (col * w.ratio[1]) / w.ratio[0] + CAPTION_HEIGHT
+                }
+                renderItem={(w) => (
+                  <Tile work={w} showMember={t.slug === "all"} />
+                )}
+                minColumnWidth={160}
+                maxColumns={6}
                 gap={12}
                 empty={
                   <p className="py-24 text-center text-sm text-muted-foreground">

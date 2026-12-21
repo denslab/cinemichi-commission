@@ -23,13 +23,18 @@ export function SiteNav() {
   const onLogin = usePathname() === "/login";
 
   return (
-    <SmartNavbar aria-label="Main" headerClassName="px-0 pt-0 sm:px-0" className="pl-2 ring-border">
+    <SmartNavbar
+      aria-label="Main"
+      // Full-bleed: undo the Pro navbar's centred max width, gutter and shrink-on-scroll.
+      headerClassName="px-0 pt-0 sm:px-0 [&>div]:max-w-none [&>div]:scale-100!"
+      className="h-14 gap-0 border-b border-border bg-background py-0 pl-0 pr-0 ring-0"
+    >
       <NavbarBrand asChild>
         <Link href="/">
-          <span className="grid size-10 place-items-center bg-tiffany">
+          <span className="grid size-14 place-items-center bg-tiffany">
             <FolderMark />
           </span>
-          <span>Cinemichi</span>
+          <span className="font-brand pl-1 text-[15px] font-bold tracking-[0.01em]">Cinemichi</span>
         </Link>
       </NavbarBrand>
       <NavbarActions className="ml-auto md:ml-auto">
@@ -39,7 +44,7 @@ export function SiteNav() {
               asChild
               variant="ghost"
               size="icon"
-              className={cn(onLogin && "bg-accent")}
+              className={cn("size-14 border-l border-border", onLogin && "bg-accent")}
             >
               <Link href="/login" aria-label="Admin sign in" aria-current={onLogin ? "page" : undefined}>
                 <LockIcon />

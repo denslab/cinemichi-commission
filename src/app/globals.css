@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource-variable/figtree";
+@import "../styles/fonts.css";
 @import "../styles/dens-ui.css";
 @import "../styles/theme.css";
 @import "../components/dens-pro/motion-kit/motion.css";
