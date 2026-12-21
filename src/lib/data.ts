@@ -1,0 +1,130 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { env } from "./env";
+import { renditionUrl } from "./media/url";
+import { supabasePublic } from "./supabase";
+
+/**
+ * Every public read goes through here and is cached by Next ('use cache').
+ * Supabase is queried only when a tag is revalidated (ingest, the database
+ * trigger, or the weekly safety net in the "catalog" profile), not per visit.
+ */
+
+export const TAGS = {
+  works: "works",
+  work: (slug: string) => `work:${slug}`,
+} as const;
+
+export type Source = { src: string; w: number; h: number };
+export type PublicAsset = {
+  id: string;
+  kind: "image" | "video";
+  width: number;
+  height: number;
+  alt: string | null;
+  caption: string | null;
+  placeholder: string | null;
+  sources: Source[]; // smallest → largest
+  video: { provider: "youtube" | "vimeo"; id: string } | null;
+};
+export type WorkSummary = {
+  id: string;
+  slug: string;
+  kind: "commission" | "collaboration";
+  title: string;
+  clientName: string | null;
+  summary: string | null;
+  shotOn: string | null;
+  cover: PublicAsset | null;
+};
+export type Work = WorkSummary & { assets: PublicAsset[] };
+
+type AssetRow = {
+  id: string;
+  kind: "image" | "video";
+  width: number | null;
+  height: number | null;
+  alt: string | null;
+  caption: string | null;
+  placeholder: string | null;
+  variants: { w: number; h: number; file_id: string }[];
+  video: PublicAsset["video"];
+};
+
+const ASSET_COLS = "id, kind, width, height, alt, caption, placeholder, variants, video";
+
+function toAsset(row: AssetRow): PublicAsset {
+  return {
+    id: row.id,
+    kind: row.kind,
+    width: row.width ?? 0,
+    height: row.height ?? 0,
+    alt: row.alt,
+    caption: row.caption,
+    placeholder: row.placeholder,
+    sources: [...row.variants].sort((a, b) => a.w - b.w).map((v) => ({ src: renditionUrl(v.file_id), w: v.w, h: v.h })),
+    video: row.video,
+  };
+}
+
+type WorkRow = {
+  id: string;
+  slug: string;
+  kind: WorkSummary["kind"];
+  title: string;
+  client_name: string | null;
+  summary: string | null;
+  shot_on: string | null;
+  cover: AssetRow | null;
+};
+
+const WORK_COLS = `id, slug, kind, title, client_name, summary, shot_on, cover:assets!works_cover_asset_fk(${ASSET_COLS})`;
+
+function toSummary(row: WorkRow): WorkSummary {
+  return {
+    id: row.id,
+    slug: row.slug,
+    kind: row.kind,
+    title: row.title,
+    clientName: row.client_name,
+    summary: row.summary,
+    shotOn: row.shot_on,
+    cover: row.cover ? toAsset(row.cover) : null,
+  };
+}
+
+export async function getPublishedWorks(): Promise<WorkSummary[]> {
+  "use cache";
+  cacheLife("catalog");
+  cacheTag(TAGS.works);
+
+  if (!env.hasSupabase()) return [];
+  const { data, error } = await supabasePublic()
+    .from("works")
+    .select(WORK_COLS)
+    .eq("published", true)
+    .order("sort_order")
+    .order("published_at", { ascending: false });
+  if (error) throw new Error(`Supabase works: ${error.message}`);
+  return (data as unknown as WorkRow[]).map(toSummary);
+}
+
+export async function getWork(slug: string): Promise<Work | null> {
+  "use cache";
+  cacheLife("catalog");
+  cacheTag(TAGS.works, TAGS.work(slug));
+
+  if (!env.hasSupabase()) return null;
+  const { data, error } = await supabasePublic()
+    .from("works")
+    .select(`${WORK_COLS}, assets:assets!assets_work_id_fkey(${ASSET_COLS}, sort_order, created_at)`)
+    .eq("slug", slug)
+    .eq("published", true)
+    .order("sort_order", { referencedTable: "assets" })
+    .order("created_at", { referencedTable: "assets" })
+    .maybeSingle();
+  if (error) throw new Error(`Supabase work ${slug}: ${error.message}`);
+  if (!data) return null;
+  const row = data as unknown as WorkRow & { assets: AssetRow[] };
+  return { ...toSummary(row), assets: row.assets.map(toAsset) };
+}
