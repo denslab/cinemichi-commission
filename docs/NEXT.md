@@ -75,6 +75,6 @@ Skema sudah punya `assets.video` (embed YouTube/Vimeo) dan `FrameSequence` sudah
 
 ### Dark mode
 
-- [x] Switch beside the lock. Saved in localStorage; without a saved choice it follows the system. A `beforeInteractive` script sets `.dark` before the first paint.
+- [x] Switch beside the lock. Saved in localStorage; without a saved choice it follows the system. A plain inline script in `<head>` (`theme-script.tsx`) sets `.dark` before the first paint; `next/script` runs too late for this.
 - [x] `.dark` swaps graphite and lychee (same 12.9:1 contrast); Tiffany stays. Tiffany fields and text on photos carry `.keep-light` so their ink stays graphite.
 - [x] Site 404 page (`src/app/not-found.tsx`) in place of Next's default.

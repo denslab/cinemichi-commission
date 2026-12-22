@@ -153,7 +153,7 @@ async function Curator() {
                       id={`c-${s.id}`}
                       name="client"
                       defaultValue={s.client ?? ""}
-                      placeholder="Instagram username, no @"
+                      placeholder="username, username"
                       maxLength={120}
                       autoCapitalize="none"
                       autoCorrect="off"

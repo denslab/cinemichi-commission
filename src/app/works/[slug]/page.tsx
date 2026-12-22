@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
@@ -159,15 +159,18 @@ async function Work({ params }: Pick<PageProps<"/works/[slug]">, "params">) {
                 work.memberName
               )}
             </Spec>
-            {work.client && (
-              <Spec label="Client">
-                {work.client.instagram ? (
-                  <Instagram handle={work.client.instagram}>
-                    @{work.client.instagram}
-                  </Instagram>
-                ) : (
-                  work.client.label
-                )}
+            {work.clients.length > 0 && (
+              <Spec label={work.clients.length > 1 ? "Clients" : "Client"}>
+                {work.clients.map((c, i) => (
+                  <Fragment key={c.instagram ?? c.label}>
+                    {i > 0 && ", "}
+                    {c.instagram ? (
+                      <Instagram handle={c.instagram}>@{c.instagram}</Instagram>
+                    ) : (
+                      c.label
+                    )}
+                  </Fragment>
+                ))}
               </Spec>
             )}
             {work.place && <Spec label="Place">{work.place}</Spec>}

@@ -169,7 +169,7 @@ export function WorkForm({
           name="client_name"
           label="Client"
           error={f.client_name}
-          hint="Their Instagram username without @, e.g. itsrin.dayo. Shown on the work page, linked to their profile."
+          hint="Instagram username without @. For two or more, put a comma between them, e.g. zzieie, itsrin.dayo. Each one links to its profile on the work page."
         >
           <Input
             id="client_name"
