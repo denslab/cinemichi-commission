@@ -31,6 +31,8 @@ Kode sudah ada (`/api/telegram/webhook`, `npm run ingest`, `npm run telegram:web
 - [x] Uji lokal (2026-12-22): 6 foto dari `test-upload/` lewat `npm run ingest` (~30 dtk/foto), cover, urutan, publish, ganti slug. Perbaikan: panel tidak memperbarui daftar foto setelah Set cover/urutan (redirect hanya beda #photos), kini `revalidatePath` dulu.
 - [x] Rendisi: sisi panjang 480/960/1600/2560 (foto < 2560 px dapat 3), 2560 ≈ 0,5 MB, tajam. `/m/` = WebP, `public, max-age=31536000, immutable`; tanda tangan palsu → 404.
 
+- [x] Tombol **Upload photos** di panel (2026-12-22): kecilkan ke 2560 px di browser, satu foto per request, duplikat terdeteksi.
+
 Selesai bila: satu karya punya foto nyata, cover, dan urutan dari panel.
 
 ## 2. Deploy ke Vercel

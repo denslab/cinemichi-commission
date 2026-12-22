@@ -9,6 +9,7 @@ import {
   ImageIcon,
 } from "lucide-react";
 import { DeleteWork } from "@/components/admin/delete-work";
+import { UploadPhotos } from "@/components/admin/upload-photos";
 import { WorkForm } from "@/components/admin/work-form";
 import type { WorkFormValues } from "@/components/admin/work-values";
 import { Badge } from "@/components/ui/badge";
@@ -52,9 +53,9 @@ function Photos({ work, assets }: { work: WorkRow; assets: AssetRow[] }) {
   if (!assets.length) {
     return (
       <p className="text-sm leading-relaxed text-graphite/85">
-        No photos yet. Post them to the Cinemichi Telegram channel with{" "}
-        <span className="font-mono">#{work.slug}</span> in the caption. They
-        appear here once processed.
+        No photos yet. Upload them above, or post the full-size files to the
+        Cinemichi Photos channel on Telegram with{" "}
+        <span className="font-mono">#{work.slug}</span> in the caption.
       </p>
     );
   }
@@ -218,12 +219,13 @@ async function EditWork({
         <aside
           id="photos"
           aria-label="Photos"
-          className="bg-tiffany p-5 text-graphite sm:p-6"
+          className="min-w-0 bg-tiffany p-5 text-graphite sm:p-6"
         >
           <div className="mb-4 flex items-baseline justify-between text-[11px] text-graphite/80">
             <p>Photos</p>
             <p>{String(assets?.length ?? 0).padStart(2, "0")}</p>
           </div>
+          <UploadPhotos workId={work.id} />
           <Photos work={work} assets={assets ?? []} />
         </aside>
       </div>
