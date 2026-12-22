@@ -14,7 +14,7 @@ type Row = {
   kind: "commission" | "collaboration";
   published: boolean;
   updated_at: string;
-  assets: { count: number }[];
+  assets: { id: string }[];
 };
 
 const date = new Intl.DateTimeFormat("en-GB", {
@@ -46,7 +46,7 @@ async function Works() {
   const { data, error } = await supabase
     .from("works")
     .select(
-      "id, slug, title, kind, published, updated_at, assets:assets!assets_work_id_fkey(count)",
+      "id, slug, title, kind, published, updated_at, assets:assets!assets_work_id_fkey(id)",
     )
     .eq("member_slug", member.slug)
     .order("updated_at", { ascending: false });
@@ -99,7 +99,7 @@ async function Works() {
       ) : (
         <ul className="divide-y divide-border border-b border-border">
           {works.map((w) => {
-            const photos = w.assets[0]?.count ?? 0;
+            const photos = w.assets.length; // PostgREST aggregates (count) are off by default
             return (
               <li key={w.id}>
                 <Link
