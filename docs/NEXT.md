@@ -26,9 +26,10 @@ Data sudah di database (migrasi `0700`, belum di-commit): kolom publik `members.
 Kode sudah ada (`/api/telegram/webhook`, `npm run ingest`, `npm run telegram:webhook`). Yang belum: kredensial.
 
 - [ ] **[Anda]** Buat bot lewat @BotFather. Buat 2 channel privat: *sumber* (tempat member posting foto, dipakai Telegram-Drive) dan *storage* (rendisi WebP). Jadikan bot admin di keduanya.
+- [ ] `npm run telegram:chats` (setelah token diisi dan satu pesan diposting di tiap channel) menampilkan id kedua channel. Tanpa mencetak token.
 - [ ] **[Anda]** Isi `.env.local`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_SOURCE_CHAT_ID`, `TELEGRAM_STORAGE_CHAT_ID`, dan `SUPABASE_SECRET_KEY` (Supabase → Settings → API Keys). Claude tidak mengetik secret.
-- [ ] Uji lokal tanpa webhook: posting foto dengan `#slug` di caption → `npm run ingest` → foto muncul di panel `/admin/works/<id>` dengan status Ready → set cover → tampil di galeri.
-- [ ] Cek ukuran dan kualitas 4 rendisi (480/960/1600/2560) dan header cache `/m/<sig>/<file_id>`.
+- [x] Uji lokal (2026-12-22): 6 foto dari `test-upload/` lewat `npm run ingest` (~30 dtk/foto), cover, urutan, publish, ganti slug. Perbaikan: panel tidak memperbarui daftar foto setelah Set cover/urutan (redirect hanya beda #photos), kini `revalidatePath` dulu.
+- [x] Rendisi: sisi panjang 480/960/1600/2560 (foto < 2560 px dapat 3), 2560 ≈ 0,5 MB, tajam. `/m/` = WebP, `public, max-age=31536000, immutable`; tanda tangan palsu → 404.
 
 Selesai bila: satu karya punya foto nyata, cover, dan urutan dari panel.
 

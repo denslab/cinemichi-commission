@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireMember } from "@/lib/admin";
@@ -85,6 +85,16 @@ function fieldErrors(error: z.ZodError): FormState {
 }
 
 /** Public pages read through 'use cache'; this marks them stale after an edit. */
+/**
+ * Back to the photo list. The URL differs only by #photos, which the router
+ * treats as a scroll and would not refetch, so the edit page is revalidated
+ * first: the new cover and order show without a reload.
+ */
+function backToPhotos(workId: string): never {
+  revalidatePath(`/admin/works/${workId}`);
+  redirect(`/admin/works/${workId}#photos`);
+}
+
 function refreshSite(...slugs: string[]) {
   revalidateTag(TAGS.works, "max");
   for (const slug of slugs) revalidateTag(TAGS.work(slug), "max");
@@ -168,7 +178,7 @@ export async function setCover(workId: string, assetId: string) {
     .select("slug")
     .maybeSingle();
   if (data) refreshSite(data.slug);
-  redirect(`/admin/works/${workId}#photos`);
+  backToPhotos(workId);
 }
 
 /** Moves one photo up or down, then rewrites every photo's position 0..n. */
@@ -189,7 +199,7 @@ export async function moveAsset(
     .eq("work_id", workId)
     .order("sort_order")
     .order("created_at");
-  if (!work || !assets) redirect(`/admin/works/${workId}#photos`);
+  if (!work || !assets) backToPhotos(workId);
 
   const order = assets.map((a) => a.id as string);
   const from = order.indexOf(assetId);
@@ -207,5 +217,5 @@ export async function moveAsset(
     );
     refreshSite(work.slug);
   }
-  redirect(`/admin/works/${workId}#photos`);
+  backToPhotos(workId);
 }

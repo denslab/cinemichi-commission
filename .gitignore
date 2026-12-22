@@ -48,3 +48,6 @@ next-env.d.ts
 
 # impeccable hook cache
 /.impeccable/hook.cache.json
+
+# local test photos for the ingest pipeline
+/test-upload/

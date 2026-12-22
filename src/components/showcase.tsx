@@ -165,7 +165,7 @@ export function Showcase({
           {TABS.map((t) => (
             <AnimatedTabsTrigger key={t.slug} value={t.slug}>
               {t.name}
-              <AnimatedTabsCount className="hidden in-data-[state=active]:text-foreground sm:inline">
+              <AnimatedTabsCount className="in-data-[state=active]:text-foreground">
                 {worksOf(t.slug).length}
               </AnimatedTabsCount>
             </AnimatedTabsTrigger>
@@ -177,7 +177,7 @@ export function Showcase({
           only the active tab mounts a feed. */}
       {/* Dot grid after Dens-UI Pro's DotGrid "subtle" preset (made finer at the user's request: 1px dots, 14px apart, ink at 22%),
           drawn in CSS: the gallery grows with every work, too tall for one WebGL canvas on phones. */}
-      <AnimatedTabsPanels className="mx-3 bg-surface sm:mx-6 bg-[radial-gradient(circle,color-mix(in_oklab,var(--foreground)_22%,transparent)_1px,transparent_1.1px)] bg-size-[14px_14px] bg-position-[7px_7px] p-3 sm:p-6">
+      <AnimatedTabsPanels data-radius="" className="mx-3 mb-3 rounded-b-[9px] bg-surface sm:mx-6 sm:mb-6 bg-[radial-gradient(circle,color-mix(in_oklab,var(--foreground)_22%,transparent)_1px,transparent_1.1px)] bg-size-[14px_14px] bg-position-[7px_7px] p-3 sm:p-6">
         {TABS.map((t) => (
           <AnimatedTabsContent key={t.slug} value={t.slug}>
             {sketch && (
