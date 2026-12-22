@@ -28,7 +28,7 @@ export function FeaturedUpload() {
             id="up-client"
             value={client}
             onChange={(e) => setClient(e.target.value)}
-            placeholder="Instagram username, no @"
+            placeholder="username, username"
             maxLength={120}
             autoCapitalize="none"
             autoCorrect="off"

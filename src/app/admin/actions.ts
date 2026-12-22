@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { instagramHandle } from "@/lib/instagram";
+import { cleanClients } from "@/lib/instagram";
 import { z } from "zod";
 import { requireMember } from "@/lib/admin";
 import { TAGS } from "@/lib/data";
@@ -35,8 +35,12 @@ const workSchema = z.object({
     )
     .max(80, "Keep it under 80 characters."),
   kind: z.enum(["commission", "collaboration"]),
-  // Stored as a bare username when it reads as one ("@x" or a profile link become "x").
-  client_name: optional(120).transform((v) => (v ? (instagramHandle(v) ?? v) : v)),
+  // One or more, separated by commas; "@x" or a profile link is stored as "x".
+  // Cleaned first, so the limit counts what is stored.
+  client_name: z
+    .string()
+    .transform((v) => cleanClients(v) ?? "")
+    .pipe(optional(120)),
   summary: optional(600),
   shot_on: z
     .string()

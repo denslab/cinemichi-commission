@@ -4,7 +4,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireCurator } from "@/lib/admin";
 import { TAGS } from "@/lib/data";
-import { instagramHandle } from "@/lib/instagram";
+import { cleanClients } from "@/lib/instagram";
 import { MEMBERS } from "@/lib/members";
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -15,10 +15,7 @@ function done(note?: string): never {
   redirect(note ? `/admin/featured?${note}=1` : "/admin/featured");
 }
 
-const cleanClient = (raw: FormDataEntryValue | null) => {
-  const v = String(raw ?? "").trim().slice(0, 120);
-  return v ? (instagramHandle(v) ?? v) : null;
-};
+const cleanClient = (raw: FormDataEntryValue | null) => cleanClients(String(raw ?? ""), 120);
 
 /** Adds an existing photo as the last slide, crediting its work's member and client. */
 export async function addSlide(form: FormData) {

@@ -9,7 +9,7 @@ import {
   type WorkSummary,
 } from "./data";
 import { env } from "./env";
-import { instagramHandle } from "./instagram";
+import { parseClients } from "./instagram";
 import { MEMBERS, type MemberSlug } from "./members";
 import { PLACEHOLDER_WORKS, type PlaceholderWork } from "./placeholder-works";
 
@@ -64,7 +64,7 @@ function viewFromPlaceholder(w: PlaceholderWork): WorkView {
   return {
     ...cardFromPlaceholder(w),
     memberInstagram: null,
-    client: null,
+    clients: [],
     summary: w.summary,
     place: w.place,
     year: w.year,
@@ -83,12 +83,14 @@ export async function listWorks(): Promise<WorkCard[]> {
 export async function featuredSlides(): Promise<FeaturedView[]> {
   if (isSketch()) return [];
   return (await getFeaturedSlides()).map((s) => {
-    const handle = instagramHandle(s.client);
     return {
       id: s.id,
       asset: s.asset,
       photographer: memberName(s.photographer),
-      client: handle ? `@${handle}` : s.client?.trim() || null,
+      client:
+        parseClients(s.client)
+          .map((c) => (c.instagram ? `@${c.instagram}` : c.label))
+          .join(", ") || null,
     };
   });
 }
@@ -139,7 +141,6 @@ export async function findWork(
 
   const [w, handles] = await Promise.all([getWork(slug), getMemberHandles()]);
   if (!w) return null;
-  const client = w.clientName?.trim();
   const frames: FrameView[] = w.assets.map((a) => ({
     id: a.id,
     ratio: ratioOf(a),
@@ -150,9 +151,7 @@ export async function findWork(
     work: {
       ...cardFromSummary(w),
       memberInstagram: handles[w.memberSlug] ?? null,
-      client: client
-        ? { label: client, instagram: instagramHandle(client) }
-        : null,
+      clients: parseClients(w.clientName),
       summary: w.summary,
       place: w.place,
       year: w.shotOn ? new Date(w.shotOn).getUTCFullYear() : null,

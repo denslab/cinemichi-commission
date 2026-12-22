@@ -35,8 +35,11 @@ function Credits({
         <dd className="mt-0.5 truncate text-base font-medium">{photographer ?? "–"}</dd>
       </div>
       <div className="min-w-0">
-        <dt className={cn("text-[11px]", onPhoto ? "text-lychee/90" : "text-graphite/70")}>Client</dt>
-        <dd className="mt-0.5 truncate text-base font-medium">{client ?? "–"}</dd>
+        <dt className={cn("text-[11px]", onPhoto ? "text-lychee/90" : "text-graphite/70")}>
+          {client?.includes(", ") ? "Clients" : "Client"}
+        </dt>
+        {/* Wraps instead of truncating, so every client stays readable. */}
+        <dd className="mt-0.5 text-base font-medium wrap-anywhere">{client ?? "–"}</dd>
       </div>
     </dl>
   );

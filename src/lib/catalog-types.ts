@@ -1,4 +1,5 @@
 import type { PublicAsset } from "./data";
+import type { ClientCredit } from "./instagram";
 import type { MemberSlug } from "./members";
 
 /** View models the pages render. Built in src/lib/catalog.ts from Supabase or, without Supabase, from placeholders. */
@@ -30,7 +31,8 @@ export type WorkView = WorkCard & {
   /** Without @; null when unknown (placeholders, or no handle on record). */
   memberInstagram: string | null;
   /** What the member typed; instagram is set when it reads as a username. */
-  client: { label: string; instagram: string | null } | null;
+  /** One or more; empty when none is credited. */
+  clients: ClientCredit[];
   summary: string | null;
   place: string | null;
   year: number | null;
@@ -43,6 +45,6 @@ export type FeaturedView = {
   id: string;
   asset: PublicAsset;
   photographer: string;
-  /** "@handle" when the client was typed as an Instagram username. */
+  /** Comma-separated; "@handle" for each one typed as an Instagram username. */
   client: string | null;
 };

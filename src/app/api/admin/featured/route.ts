@@ -1,7 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { canFeature, memberOrNull } from "@/lib/admin";
 import { TAGS } from "@/lib/data";
-import { instagramHandle } from "@/lib/instagram";
+import { cleanClients } from "@/lib/instagram";
 import { ingestImage } from "@/lib/media/ingest";
 import { MEMBERS } from "@/lib/members";
 
@@ -32,8 +32,7 @@ export async function POST(req: Request) {
 
   const photographer = String(form?.get("photographer") ?? "");
   if (!MEMBERS.some((m) => m.slug === photographer)) return fail(400, "Pick the photographer.");
-  const rawClient = String(form?.get("client") ?? "").trim().slice(0, 120);
-  const client = rawClient ? (instagramHandle(rawClient) ?? rawClient) : null;
+  const client = cleanClients(String(form?.get("client") ?? ""), 120);
 
   const result = await ingestImage({
     original: Buffer.from(await file.arrayBuffer()),
