@@ -89,10 +89,11 @@
     font-synthesis-weight: none;
   }
   /* No radius anywhere (user's rule). Dens-UI components hard-code rounded-*
-     classes, so this rule wins over all of them. */
-  *,
-  *::before,
-  *::after {
+     classes, so this rule wins over all of them. The one exception, also the
+     user's: the folder tabs on the home page round their tips (data-radius). */
+  *:not([data-radius]),
+  *:not([data-radius])::before,
+  *:not([data-radius])::after {
     border-radius: 0 !important;
   }
   ::selection {
