@@ -21,7 +21,7 @@ import { SPRINGS } from "../motion-kit/spring"
 
 // "cells" is a Commission addition: equal cells split by hairlines; the marker is a solid ink cell.
 // Inactive hover uses a translucent fill so the sliding marker stays visible behind it.
-type Variant = "pill" | "line" | "cells" | "folder"
+type Variant = "pill" | "line" | "cells" | "folder" | "avatar"
 
 interface Ctx {
   value: string
@@ -181,6 +181,8 @@ function AnimatedTabsList({
           variant === "cells" && "h-12 w-full gap-0 divide-x divide-border",
           // Folder: tabs keep their width on phones and the row scrolls; from sm they share the width.
           variant === "folder" && "h-12 w-full items-end gap-0.5",
+          // Avatar: a row of circles; room above and below for the focus ring.
+          variant === "avatar" && "w-full gap-2 py-1",
           className
         )}
         {...props}
@@ -194,12 +196,12 @@ function AnimatedTabsList({
             variant === "pill" && "inset-y-1 rounded-full bg-card shadow-[0_1px_2px_rgb(15_23_22/0.08),0_2px_8px_-2px_rgb(15_23_22/0.1)]",
             variant === "line" && "bottom-0 h-0.5 rounded-full bg-foreground",
             variant === "cells" && "inset-y-0 bg-rail",
-            variant === "folder" && "hidden"
+            (variant === "folder" || variant === "avatar") && "hidden"
           )}
         />
         {children}
       </TabsPrimitive.List>
-      {edges.start && variant !== "folder" && (
+      {edges.start && variant !== "folder" && variant !== "avatar" && (
         <button
           type="button"
           tabIndex={-1}
@@ -210,7 +212,7 @@ function AnimatedTabsList({
           <ChevronLeftIcon />
         </button>
       )}
-      {edges.end && variant !== "folder" && (
+      {edges.end && variant !== "folder" && variant !== "avatar" && (
         <button
           type="button"
           tabIndex={-1}
@@ -231,7 +233,7 @@ function AnimatedTabsTrigger({ className, value, children, ...props }: React.Com
     <TabsPrimitive.Trigger
       data-slot="animated-tabs-trigger"
       data-value={value}
-      data-radius={variant === "folder" ? "" : undefined}
+      data-radius={variant === "folder" || variant === "avatar" ? "" : undefined}
       value={value}
       className={cn(
         "relative z-10 inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-sm font-semibold text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
@@ -259,6 +261,16 @@ function AnimatedTabsTrigger({ className, value, children, ...props }: React.Com
             "transition-[height,padding-top,color] duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] before:transition-[background-color,box-shadow] before:duration-240 after:transition-[background-color,box-shadow] after:duration-240",
             "motion-reduce:transition-none motion-reduce:before:transition-none motion-reduce:after:transition-none"
           ),
+        // Avatar: a circle holding the member's initial. Hover, focus or the open tab
+        // widen it into a pill and the rest of the name slides out after the initial
+        // (AnimatedTabsReveal). Allowed its radius via data-radius (theme.css).
+        variant === "avatar" &&
+          cn(
+            "group/avatar h-11 min-w-11 gap-0 rounded-full px-0 text-[15px] font-medium text-foreground/80 ring-1 ring-inset ring-graphite/25",
+            "hover:bg-tiffany/45 hover:px-4 hover:text-foreground hover:ring-transparent focus-visible:px-4 focus-visible:ring-2 focus-visible:ring-ring",
+            "data-[state=active]:bg-graphite data-[state=active]:px-4 data-[state=active]:text-lychee data-[state=active]:ring-graphite",
+            "transition-[padding,background-color,color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          ),
         className
       )}
       {...props}
@@ -280,6 +292,25 @@ function AnimatedTabsTrigger({ className, value, children, ...props }: React.Com
         </>
       )}
     </TabsPrimitive.Trigger>
+  )
+}
+
+/**
+ * For the avatar variant: what follows the initial. Zero wide at rest, it opens to
+ * its own width (a 0fr → 1fr grid column, so no measuring) on hover, focus or
+ * when the tab is open.
+ */
+function AnimatedTabsReveal({ className, children, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      className={cn(
+        "grid grid-cols-[0fr] transition-[grid-template-columns] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/avatar:grid-cols-[1fr] group-focus-visible/avatar:grid-cols-[1fr] group-data-[state=active]/avatar:grid-cols-[1fr] motion-reduce:transition-none",
+        className
+      )}
+      {...props}
+    >
+      <span className="flex min-w-0 items-baseline overflow-hidden">{children}</span>
+    </span>
   )
 }
 
@@ -339,4 +370,5 @@ function AnimatedTabsPanels({ className, swipe = "touch", ...props }: React.Comp
   return <div ref={ref} data-slot="animated-tabs-panels" className={cn("min-w-0 touch-pan-y", className)} {...props} />
 }
 
-export { AnimatedTabs, AnimatedTabsList, AnimatedTabsTrigger, AnimatedTabsCount, AnimatedTabsContent, AnimatedTabsPanels }
+export { AnimatedTabs, AnimatedTabsList, AnimatedTabsTrigger, AnimatedTabsCount,
+  AnimatedTabsReveal, AnimatedTabsContent, AnimatedTabsPanels }

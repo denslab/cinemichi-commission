@@ -109,7 +109,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         </div>
       </section>
 
-      <aside className="border-t border-border bg-tiffany p-5 text-graphite sm:p-6 lg:border-t-0">
+      <aside className="border-t border-border keep-light bg-tiffany p-5 text-graphite sm:p-6 lg:border-t-0">
         <div className="flex items-baseline justify-between text-[11px] text-graphite/80">
           <p>Members with access</p>
           <p>{String(MEMBERS.length).padStart(2, "0")}</p>

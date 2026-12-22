@@ -169,13 +169,16 @@ export function WorkForm({
           name="client_name"
           label="Client"
           error={f.client_name}
-          hint="Not shown on the site."
+          hint="Their Instagram username without @, e.g. itsrin.dayo. Shown on the work page, linked to their profile."
         >
           <Input
             id="client_name"
             name="client_name"
             defaultValue={initial.client_name}
             maxLength={120}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
           />
         </Field>
         <Field

@@ -16,9 +16,10 @@ Selesai bila: 5 member bisa login, satu karya draft → published tampil di gale
 
 Data sudah di database (migrasi `0700`, belum di-commit): kolom publik `members.instagram`, tanpa `@`, terisi untuk kelima member — Deny `deny_desu`, Vincent `auschene`, Audie `auz_memoire`, Richie `richie_dump_file`, Daud `daudputra.t`.
 
-- [ ] Commit migrasi `20261221000700_member_instagram.sql` (ikut PR #3 atau PR berikutnya).
-- [ ] Baca lewat `src/lib/data.ts` (`'use cache'`, tag baru mis. `members`), jangan dari `src/lib/members.ts` yang statis.
-- [ ] Tampilkan `@handle` sebagai link `https://instagram.com/<handle>` (`rel="noopener"`, buka tab baru): di blok Index Tiffany saat tab member dipilih, dan di baris "Member" pada halaman karya.
+- [x] Commit migrasi `20261221000700_member_instagram.sql`.
+- [x] Baca lewat `getMemberHandles()` di `src/lib/data.ts` (tag `members`). Trigger database belum me-revalidate tag ini; ganti handle = tunggu safety net mingguan atau panggil `/api/revalidate` dengan tag `members`.
+- [x] Halaman karya: baris "Photographer" dan "Client" (username klien tanpa @) link ke Instagram, tab baru.
+- [ ] Blok Index Tiffany saat tab member dipilih: tampilkan `@handle` juga.
 - [ ] Opsional: member bisa mengubah handle sendiri dari panel (perlu policy update kolom `instagram` milik sendiri).
 
 ## 1. Pipa foto Telegram hidup (lokal)
@@ -64,3 +65,16 @@ Skema sudah punya `assets.video` (embed YouTube/Vimeo) dan `FrameSequence` sudah
 - Arsitektur dan aturan: `docs/ARCHITECTURE.md`, `CLAUDE.md`. Login admin dijelaskan di bagian "Login admin".
 - Proyek Supabase `trwwnwxipvyqzikldrlb`; Google Cloud project `cinemichi-commission`.
 - Dev server: launch.json "cinemichi-commission", port 3210.
+
+### Featured slideshow (beranda)
+
+- [x] Tabel `featured_slides` + kolom privat `members.can_feature` (migrasi `20261222000800`, sudah diterapkan). Hanya member dengan `can_feature` (Deny) yang bisa menambah/ubah/hapus; RLS yang menjaga, bukan hanya aplikasi.
+- [x] Panel `/admin/featured`: upload baru (tanpa karya) atau pilih dari foto yang ada; ubah Photographer/Client, urutkan, hapus.
+- [x] Beranda: slideshow 4:5 polos di kiri (radius 12px, kontrol dot di tepi kanan), keterangan Photographer dan Client mengambang di atas foto tanpa link; placeholder saat kosong.
+- [ ] Vault secret `site_revalidate_url` belum dibuat, jadi perubahan langsung di database belum me-refresh situs produksi. Aksi panel sudah me-revalidate sendiri.
+
+### Dark mode
+
+- [x] Switch beside the lock. Saved in localStorage; without a saved choice it follows the system. A `beforeInteractive` script sets `.dark` before the first paint.
+- [x] `.dark` swaps graphite and lychee (same 12.9:1 contrast); Tiffany stays. Tiffany fields and text on photos carry `.keep-light` so their ink stays graphite.
+- [x] Site 404 page (`src/app/not-found.tsx`) in place of Next's default.

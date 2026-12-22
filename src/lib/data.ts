@@ -14,6 +14,8 @@ import { supabasePublic } from "./supabase";
 export const TAGS = {
   works: "works",
   work: (slug: string) => `work:${slug}`,
+  members: "members",
+  featured: "featured",
 } as const;
 
 export type Source = { src: string; w: number; h: number };
@@ -41,6 +43,8 @@ export type WorkSummary = {
   camera: string | null;
   lenses: string[];
   cover: PublicAsset | null;
+  /** ISO time; null only for rows published before the column was set. */
+  publishedAt: string | null;
 };
 export type Work = WorkSummary & { assets: PublicAsset[] };
 
@@ -84,10 +88,11 @@ type WorkRow = {
   place: string | null;
   camera: string | null;
   lenses: string[] | null;
+  published_at: string | null;
   cover: AssetRow | null;
 };
 
-const WORK_COLS = `id, slug, member_slug, kind, title, client_name, summary, shot_on, place, camera, lenses, cover:assets!works_cover_asset_fk(${ASSET_COLS})`;
+const WORK_COLS = `id, slug, member_slug, kind, title, client_name, summary, shot_on, place, camera, lenses, published_at, cover:assets!works_cover_asset_fk(${ASSET_COLS})`;
 
 function toSummary(row: WorkRow): WorkSummary {
   return {
@@ -103,6 +108,7 @@ function toSummary(row: WorkRow): WorkSummary {
     camera: row.camera,
     lenses: row.lenses ?? [],
     cover: row.cover ? toAsset(row.cover) : null,
+    publishedAt: row.published_at,
   };
 }
 
@@ -140,4 +146,53 @@ export async function getWork(slug: string): Promise<Work | null> {
   if (!data) return null;
   const row = data as unknown as WorkRow & { assets: AssetRow[] };
   return { ...toSummary(row), assets: row.assets.map(toAsset) };
+}
+
+/** Each member's Instagram handle (without @), from the public members.instagram column. */
+export async function getMemberHandles(): Promise<Partial<Record<MemberSlug, string>>> {
+  "use cache";
+  cacheLife("catalog");
+  cacheTag(TAGS.members);
+
+  if (!env.hasSupabase()) return {};
+  const { data, error } = await supabasePublic()
+    .from("members")
+    .select("slug, instagram");
+  if (error) throw new Error(`Supabase members: ${error.message}`);
+  return Object.fromEntries(
+    (data as { slug: MemberSlug; instagram: string | null }[])
+      .filter((m) => m.instagram)
+      .map((m) => [m.slug, m.instagram as string]),
+  );
+}
+
+export type FeaturedSlide = {
+  id: string;
+  asset: PublicAsset;
+  photographer: MemberSlug;
+  client: string | null;
+};
+
+/** The home page slideshow, in the curator's order. */
+export async function getFeaturedSlides(): Promise<FeaturedSlide[]> {
+  "use cache";
+  cacheLife("catalog");
+  // The database trigger posts "works" for every change, featured_slides included.
+  cacheTag(TAGS.works, TAGS.featured);
+
+  if (!env.hasSupabase()) return [];
+  const { data, error } = await supabasePublic()
+    .from("featured_slides")
+    .select(`id, photographer, client, asset:assets(${ASSET_COLS})`)
+    .order("sort_order")
+    .order("created_at");
+  if (error) throw new Error(`Supabase featured: ${error.message}`);
+  return (data as unknown as { id: string; photographer: MemberSlug; client: string | null; asset: AssetRow | null }[])
+    .filter((row) => row.asset && row.asset.variants.length)
+    .map((row) => ({
+      id: row.id,
+      asset: toAsset(row.asset as AssetRow),
+      photographer: row.photographer,
+      client: row.client,
+    }));
 }

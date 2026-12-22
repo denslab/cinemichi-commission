@@ -10,17 +10,29 @@ import {
   AnimatedTabsCount,
   AnimatedTabsList,
   AnimatedTabsPanels,
+  AnimatedTabsReveal,
   AnimatedTabsTrigger,
 } from "@/components/dens-pro/animated-tabs/animated-tabs";
 import { MasonryFeed } from "@/components/dens-pro/masonry-feed/masonry-feed";
 import { Photo } from "@/components/photo";
-import type { WorkCard } from "@/lib/catalog-types";
+import { FeaturedShow } from "@/components/featured-show";
+import type { FeaturedView, WorkCard } from "@/lib/catalog-types";
 import { MEMBERS } from "@/lib/members";
 
 const TABS = [{ slug: "all", name: "All" }, ...MEMBERS];
 
 /** Caption block under a tile image: two text lines plus padding. */
-const CAPTION_HEIGHT = 58;
+const CAPTION_HEIGHT = 68;
+
+/**
+ * The shape a card shows its cover at: the photo's own ratio, held between
+ * 4:5 portrait and 3:2 landscape. A panorama or a tall phone shot is cropped
+ * to that range, so a column never gets a thin strip or a towering card, and
+ * portrait and landscape cards sit side by side in the masonry without gaps.
+ */
+function cardRatio([w, h]: [number, number]): number {
+  return Math.min(3 / 2, Math.max(4 / 5, w / h));
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -52,7 +64,7 @@ function Index({
   return (
     <aside
       aria-live="polite"
-      className="flex flex-col bg-tiffany p-5 text-graphite sm:p-6"
+      className="flex flex-col keep-light bg-tiffany p-5 text-graphite sm:p-6"
     >
       <div className="flex items-baseline justify-between gap-4 text-[11px] text-graphite/80">
         <p>{all ? "Cinemichi Production" : "Member"}</p>
@@ -84,12 +96,12 @@ function Tile({ work, showMember }: { work: WorkCard; showMember: boolean }) {
       <article>
         <div
           className="relative grid place-items-center bg-graphite/[0.06] transition-colors duration-200 group-hover:bg-tiffany/25"
-          style={{ aspectRatio: `${w} / ${h}` }}
+          style={{ aspectRatio: cardRatio(work.ratio) }}
         >
           {work.cover && work.cover.sources.length ? (
             <Photo
               asset={work.cover}
-              sizes="(min-width: 1280px) 17vw, (min-width: 768px) 25vw, 50vw"
+              sizes="(min-width: 1536px) 30vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
               className="absolute inset-0 size-full object-cover"
             />
           ) : (
@@ -111,9 +123,9 @@ function Tile({ work, showMember }: { work: WorkCard; showMember: boolean }) {
             </>
           )}
         </div>
-        <div className="px-3 py-2.5">
-          <h3 className="truncate text-sm font-medium">{work.title}</h3>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+        <div className="px-4 py-3">
+          <h3 className="truncate text-base font-medium">{work.title}</h3>
+          <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
             {work.kind === "commission" ? "Commission" : "Collaboration"}
             {" · "}
             {showMember
@@ -130,9 +142,11 @@ function Tile({ work, showMember }: { work: WorkCard; showMember: boolean }) {
 
 export function Showcase({
   works,
+  featured,
   sketch,
 }: {
   works: WorkCard[];
+  featured: FeaturedView[];
   sketch: boolean;
 }) {
   const [active, setActive] = React.useState("all");
@@ -158,18 +172,37 @@ export function Showcase({
         <Index tab={tab} works={worksOf(tab.slug)} sketch={sketch} />
       </div>
 
-      {/* Home only: the folder tabs and their panel sit inset from the screen edge,
-          like a folder on a desk. The work page stays full-bleed. */}
-      <div className="bg-background px-3 pt-2 sm:px-6">
-        <AnimatedTabsList variant="folder" aria-label="Filter work by member">
-          {TABS.map((t) => (
-            <AnimatedTabsTrigger key={t.slug} value={t.slug}>
-              {t.name}
-              <AnimatedTabsCount className="in-data-[state=active]:text-foreground">
-                {worksOf(t.slug).length}
-              </AnimatedTabsCount>
-            </AnimatedTabsTrigger>
-          ))}
+      {/* Body: the featured slideshow on the left (mirroring the Index block on the
+          right of the header), the member circles and the work on the right. */}
+      <div className="grid gap-x-6 bg-background px-3 pb-3 sm:px-6 sm:pb-6 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[480px_minmax(0,1fr)]">
+        <div className="pt-3 sm:pt-4 lg:sticky lg:top-4 lg:self-start">
+          <FeaturedShow slides={featured} />
+        </div>
+        <div className="min-w-0">
+      {/* Home only: one circle per member, holding their initial. Hover, focus or
+          the open tab widen it to the full name and the count. */}
+      <div className="py-3 sm:py-4">
+        <AnimatedTabsList variant="avatar" aria-label="Filter work by member">
+          {TABS.map((t) => {
+            const n = worksOf(t.slug).length;
+            const all = t.slug === "all";
+            return (
+              <AnimatedTabsTrigger
+                key={t.slug}
+                value={t.slug}
+                aria-label={`${all ? "All members" : t.name}, ${n} ${n === 1 ? "work" : "works"}`}
+                className={all ? "text-[13px]" : undefined}
+              >
+                <span aria-hidden>{all ? t.name : t.name[0]}</span>
+                <AnimatedTabsReveal aria-hidden>
+                  {!all && <span>{t.name.slice(1)}</span>}
+                  <AnimatedTabsCount className="pl-2 in-data-[state=active]:text-lychee/70">
+                    {n}
+                  </AnimatedTabsCount>
+                </AnimatedTabsReveal>
+              </AnimatedTabsTrigger>
+            );
+          })}
         </AnimatedTabsList>
       </div>
 
@@ -177,7 +210,7 @@ export function Showcase({
           only the active tab mounts a feed. */}
       {/* Dot grid after Dens-UI Pro's DotGrid "subtle" preset (made finer at the user's request: 1px dots, 14px apart, ink at 22%),
           drawn in CSS: the gallery grows with every work, too tall for one WebGL canvas on phones. */}
-      <AnimatedTabsPanels data-radius="" className="mx-3 mb-3 rounded-b-[9px] bg-surface sm:mx-6 sm:mb-6 bg-[radial-gradient(circle,color-mix(in_oklab,var(--foreground)_22%,transparent)_1px,transparent_1.1px)] bg-size-[14px_14px] bg-position-[7px_7px] p-3 sm:p-6">
+      <AnimatedTabsPanels data-radius="" className="rounded-[12px] bg-surface bg-[radial-gradient(circle,color-mix(in_oklab,var(--foreground)_22%,transparent)_1px,transparent_1.1px)] bg-size-[14px_14px] bg-position-[7px_7px] p-3 sm:p-6">
         {TABS.map((t) => (
           <AnimatedTabsContent key={t.slug} value={t.slug}>
             {sketch && (
@@ -191,14 +224,14 @@ export function Showcase({
                 items={worksOf(t.slug)}
                 getKey={(w) => w.id}
                 estimateHeight={(w, col) =>
-                  (col * w.ratio[1]) / w.ratio[0] + CAPTION_HEIGHT
+                  col / cardRatio(w.ratio) + CAPTION_HEIGHT
                 }
                 renderItem={(w) => (
                   <Tile work={w} showMember={t.slug === "all"} />
                 )}
-                minColumnWidth={160}
-                maxColumns={6}
-                gap={12}
+                minColumnWidth={240}
+                maxColumns={4}
+                gap={16}
                 empty={
                   <p className="py-24 text-center text-sm text-muted-foreground">
                     {t.slug === "all"
@@ -212,6 +245,8 @@ export function Showcase({
           </AnimatedTabsContent>
         ))}
       </AnimatedTabsPanels>
+        </div>
+      </div>
     </AnimatedTabs>
   );
 }

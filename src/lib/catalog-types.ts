@@ -27,10 +27,22 @@ export type FrameView = {
 };
 
 export type WorkView = WorkCard & {
+  /** Without @; null when unknown (placeholders, or no handle on record). */
+  memberInstagram: string | null;
+  /** What the member typed; instagram is set when it reads as a username. */
+  client: { label: string; instagram: string | null } | null;
   summary: string | null;
   place: string | null;
   year: number | null;
   camera: string | null;
   lenses: string[];
   frames: FrameView[];
+};
+
+export type FeaturedView = {
+  id: string;
+  asset: PublicAsset;
+  photographer: string;
+  /** "@handle" when the client was typed as an Instagram username. */
+  client: string | null;
 };

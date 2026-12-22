@@ -50,7 +50,7 @@ export default function NewWorkPage() {
         </section>
         <aside
           aria-label="Photos"
-          className="order-first min-w-0 bg-tiffany p-5 text-graphite sm:p-6 lg:order-none"
+          className="order-first min-w-0 keep-light bg-tiffany p-5 text-graphite sm:p-6 lg:order-none"
         >
           <p className="mb-4 text-[11px] text-graphite/80">Photos</p>
           <PickPhotos />

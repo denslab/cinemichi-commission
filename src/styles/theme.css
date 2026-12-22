@@ -8,10 +8,16 @@
    Every other token is one of the three, or a mix of two of them.
    Contrast: graphite on lychee 12.9:1, graphite on Tiffany 7.9:1,
    Tiffany on graphite 7.9:1. Lychee text on Tiffany (1.6:1) is never used.
-   Loaded after dens-ui.css, so these values win. Light only for now.
+   Loaded after dens-ui.css, so these values win.
+
+   Dark mode (.dark on <html>) swaps graphite and lychee: graphite ground,
+   lychee ink, the same 12.9:1. Tiffany stays. Anything that must keep
+   graphite ink whatever the mode (Tiffany fields, text on photos) carries
+   .keep-light, which re-declares the light values for its subtree.
    ========================================================================== */
 
-:root {
+:root,
+.keep-light {
   --tiffany: #81d8d0;
   --graphite: #28323b;
   --lychee: #feffef;
@@ -63,6 +69,18 @@
   --elevation-raised: 0 2px 6px rgb(40 50 59 / 0.08), 0 12px 28px -12px rgb(40 50 59 / 0.24);
 }
 
+.keep-light {
+  color-scheme: light;
+}
+
+.dark {
+  --graphite: #feffef;
+  --lychee: #28323b;
+  /* Deeper than the swapped graphite, so popovers and panels still lift. */
+  --elevation-raised: 0 2px 6px rgb(0 0 0 / 0.25), 0 12px 28px -12px rgb(0 0 0 / 0.55);
+  color-scheme: dark;
+}
+
 /* Inside the graphite folder the roles flip: lychee ink, Tiffany focus. */
 .surface-ink {
   --foreground: var(--lychee);
@@ -77,6 +95,8 @@
   /* Type: BF Modernista for the brand, BF Modernista Solid for component text (src/styles/fonts.css).
      Declared here because dens-ui.css inlines --font-sans; the later @theme value wins. */
   --font-sans: "BF Modernista Solid", ui-sans-serif, system-ui, sans-serif;
+  /* The one colour outside the three: Dens-UI Cartier red, for delete buttons only (user request). */
+  --color-danger: #a42423;
   --font-brand: "BF Modernista", "BF Modernista Solid", ui-sans-serif, system-ui, sans-serif;
   --color-tiffany: var(--tiffany);
   --color-graphite: var(--graphite);
@@ -90,7 +110,7 @@
   }
   /* No radius anywhere (user's rule). Dens-UI components hard-code rounded-*
      classes, so this rule wins over all of them. The one exception, also the
-     user's: the folder tabs on the home page and their panel (data-radius). */
+     user's: the member circles on the home page, the post panel under them and the featured slideshow frame and its dots (data-radius). */
   *:not([data-radius]),
   *:not([data-radius])::before,
   *:not([data-radius])::after {
@@ -98,11 +118,34 @@
   }
   ::selection {
     background: color-mix(in srgb, var(--tiffany) 55%, transparent);
-    color: var(--graphite);
+    /* Fixed ink: in dark mode --graphite is the light tone, unreadable on Tiffany. */
+    color: #28323b;
   }
   .surface-ink ::selection {
     background: var(--tiffany);
     color: var(--graphite);
   }
+}
+
+
+/* Navbar feed (src/components/site-nav.tsx): newest titles running right to left. */
+.feed-marquee {
+  mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 2.5rem), transparent);
+}
+.feed-track {
+  animation: feed-run var(--feed-duration, 40s) linear infinite;
+}
+.feed-marquee:hover .feed-track,
+.feed-marquee:focus-within .feed-track {
+  animation-play-state: paused;
+}
+@keyframes feed-run {
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feed-marquee { overflow-x: auto; scrollbar-width: none; }
+  .feed-track { animation: none; }
+  .feed-track [data-copy],
+  .feed-track [data-echo] { display: none; }
 }
 

@@ -219,13 +219,13 @@ async function EditWork({
         <aside
           id="photos"
           aria-label="Photos"
-          className="min-w-0 bg-tiffany p-5 text-graphite sm:p-6"
+          className="min-w-0 keep-light bg-tiffany p-5 text-graphite sm:p-6"
         >
           <div className="mb-4 flex items-baseline justify-between text-[11px] text-graphite/80">
             <p>Photos</p>
             <p>{String(assets?.length ?? 0).padStart(2, "0")}</p>
           </div>
-          <UploadPhotos workId={work.id} />
+          <UploadPhotos endpoint={`/api/admin/works/${work.id}/photos`} />
           <Photos work={work} assets={assets ?? []} />
         </aside>
       </div>
