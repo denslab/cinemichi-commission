@@ -34,6 +34,8 @@ Telegram Drive ──(File mode, caption #slug)──▶ channel "Cinemichi Comm
 
 `npm run ingest` menjalankan langkah yang sama di komputer lokal (`src/lib/media/ingest.ts` dipakai bersama), lalu juga mengunggah file asli ke channel Telegram Drive.
 
+Tombol **Upload photos** di halaman edit karya (`src/components/admin/upload-photos.tsx`) jalur ketiga: browser mengecilkan tiap foto ke sisi panjang 2560 px (JPEG q 0,92; foto yang sudah ≤ 2560 px dan ≤ 4 MB dikirim apa adanya), lalu mengirimnya satu per satu ke `/api/admin/works/[id]/photos`. Route itu memeriksa sesi member dan pemilik karya, lalu memanggil `ingestImage` yang sama. Batasnya karena body request Vercel maksimal 4,5 MB: file asli resolusi penuh tetap lewat Telegram atau `npm run ingest`. Foto baru ditaruh di urutan terakhir.
+
 Impor idempoten: SHA-256 file asli disimpan di `assets.content_hash`, jadi retry webhook atau menjalankan ulang skrip tidak menggandakan foto.
 
 ## Kompresi

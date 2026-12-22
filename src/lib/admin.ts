@@ -32,3 +32,17 @@ export async function requireMember() {
     email: (data.claims.email as string | undefined) ?? null,
   };
 }
+
+/**
+ * The same check for Route Handlers, which answer with a status code instead
+ * of redirecting. Null means: not signed in, or not a member.
+ */
+export async function memberOrNull() {
+  if (!env.hasSupabase()) return null;
+  const supabase = await supabaseSession();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims) return null;
+  const { data: slug, error } = await supabase.rpc("current_member");
+  const member = !error && slug ? MEMBERS.find((m) => m.slug === slug) : undefined;
+  return member ? { supabase, member: member as { slug: MemberSlug; name: string } } : null;
+}
