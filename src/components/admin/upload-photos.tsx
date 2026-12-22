@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircleIcon, CheckIcon, LoaderIcon, UploadIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { takePending } from "./pending-photos";
 
 /**
  * Upload from the browser. Each photo is shrunk here to at most 2560 px on the
@@ -89,6 +90,19 @@ export function UploadPhotos({ workId }: { workId: string }) {
       }
     }
   }
+
+  // Photos picked on the New work page start uploading right after the work
+  // is created (createWork redirects here with ?saved=1).
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("saved")) return;
+    // Taken inside the timer, so React's dev double-run can't drop them.
+    const t = setTimeout(() => {
+      const files = takePending();
+      if (files.length) void run(files);
+    });
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
   return (
     <div className="mb-5">
