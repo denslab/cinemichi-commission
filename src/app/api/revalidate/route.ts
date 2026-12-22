@@ -10,7 +10,7 @@ import { env } from "@/lib/env";
  * POST { "tags": ["works", "work:slug"] }  header x-revalidate-secret
  */
 
-const ALLOWED = /^(works|work:[a-z0-9-]+)$/;
+const ALLOWED = /^(works|featured|members|work:[a-z0-9-]+)$/;
 
 export async function POST(req: Request) {
   const given = Buffer.from(req.headers.get("x-revalidate-secret") ?? "");

@@ -1,12 +1,15 @@
 import "server-only";
-import type { FrameView, Ratio, WorkCard, WorkView } from "./catalog-types";
+import type { FeaturedView, FrameView, Ratio, WorkCard, WorkView } from "./catalog-types";
 import {
+  getFeaturedSlides,
+  getMemberHandles,
   getPublishedWorks,
   getWork,
   type PublicAsset,
   type WorkSummary,
 } from "./data";
 import { env } from "./env";
+import { instagramHandle } from "./instagram";
 import { MEMBERS, type MemberSlug } from "./members";
 import { PLACEHOLDER_WORKS, type PlaceholderWork } from "./placeholder-works";
 
@@ -60,6 +63,8 @@ function cardFromPlaceholder(w: PlaceholderWork): WorkCard {
 function viewFromPlaceholder(w: PlaceholderWork): WorkView {
   return {
     ...cardFromPlaceholder(w),
+    memberInstagram: null,
+    client: null,
     summary: w.summary,
     place: w.place,
     year: w.year,
@@ -72,6 +77,36 @@ function viewFromPlaceholder(w: PlaceholderWork): WorkView {
 export async function listWorks(): Promise<WorkCard[]> {
   if (isSketch()) return PLACEHOLDER_WORKS.map(cardFromPlaceholder);
   return (await getPublishedWorks()).map(cardFromSummary);
+}
+
+/** Slides for the home page; empty in the sketch, so the placeholder frame shows. */
+export async function featuredSlides(): Promise<FeaturedView[]> {
+  if (isSketch()) return [];
+  return (await getFeaturedSlides()).map((s) => {
+    const handle = instagramHandle(s.client);
+    return {
+      id: s.id,
+      asset: s.asset,
+      photographer: memberName(s.photographer),
+      client: handle ? `@${handle}` : s.client?.trim() || null,
+    };
+  });
+}
+
+export type FeedItem = { slug: string; title: string; memberName: string };
+
+/** The navbar's running feed: newest published work first. */
+export async function newestWorks(limit = 8): Promise<FeedItem[]> {
+  const pick = (w: { slug: string; title: string; memberName: string }) => ({
+    slug: w.slug,
+    title: w.title,
+    memberName: w.memberName,
+  });
+  if (isSketch()) return PLACEHOLDER_WORKS.slice(0, limit).map(pick);
+  return (await getPublishedWorks())
+    .toSorted((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
+    .slice(0, limit)
+    .map((w) => pick({ ...w, memberName: memberName(w.memberSlug) }));
 }
 
 /** Slugs to prerender. Cache Components needs at least one; an unknown slug 404s. */
@@ -102,8 +137,9 @@ export async function findWork(
       : null;
   }
 
-  const w = await getWork(slug);
+  const [w, handles] = await Promise.all([getWork(slug), getMemberHandles()]);
   if (!w) return null;
+  const client = w.clientName?.trim();
   const frames: FrameView[] = w.assets.map((a) => ({
     id: a.id,
     ratio: ratioOf(a),
@@ -113,6 +149,10 @@ export async function findWork(
   return {
     work: {
       ...cardFromSummary(w),
+      memberInstagram: handles[w.memberSlug] ?? null,
+      client: client
+        ? { label: client, instagram: instagramHandle(client) }
+        : null,
       summary: w.summary,
       place: w.place,
       year: w.shotOn ? new Date(w.shotOn).getUTCFullYear() : null,

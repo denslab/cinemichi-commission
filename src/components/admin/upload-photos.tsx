@@ -60,7 +60,18 @@ async function shrink(file: File): Promise<File> {
   throw new Error("Still over 4 MB after resizing.");
 }
 
-export function UploadPhotos({ workId }: { workId: string }) {
+export function UploadPhotos({
+  endpoint,
+  fields,
+  duplicateLabel = "Already in a work",
+  hint = "Shrunk to 2560 px before upload, about 20 seconds a photo. Keep this page open until they finish.",
+}: {
+  /** POST target; gets the photo as "photo" plus `fields`. */
+  endpoint: string;
+  fields?: Record<string, string>;
+  duplicateLabel?: string;
+  hint?: string;
+}) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -80,7 +91,8 @@ export function UploadPhotos({ workId }: { workId: string }) {
         set(q.key, { state: "uploading" });
         const body = new FormData();
         body.set("photo", photo);
-        const res = await fetch(`/api/admin/works/${workId}/photos`, { method: "POST", body });
+        for (const [k, v] of Object.entries(fields ?? {})) body.set(k, v);
+        const res = await fetch(endpoint, { method: "POST", body });
         const data = (await res.json().catch(() => ({}))) as { status?: string; error?: string };
         if (!res.ok) throw new Error(data.error ?? `Upload failed (${res.status}).`);
         set(q.key, { state: data.status === "duplicate" ? "duplicate" : "done" });
@@ -122,9 +134,7 @@ export function UploadPhotos({ workId }: { workId: string }) {
         {busy ? <LoaderIcon aria-hidden className="animate-spin motion-reduce:animate-none" /> : <UploadIcon aria-hidden />}
         {busy ? "Uploading…" : "Upload photos"}
       </Button>
-      <p className="mt-2.5 text-xs leading-relaxed text-graphite/85">
-        Shrunk to 2560 px before upload, about 20 seconds a photo. Keep this page open until they finish.
-      </p>
+      <p className="mt-2.5 text-xs leading-relaxed text-graphite/85">{hint}</p>
 
       {items.length > 0 && (
         <ul aria-live="polite" className="mt-4 space-y-1.5 text-sm">
@@ -146,7 +156,9 @@ export function UploadPhotos({ workId }: { workId: string }) {
                     <span className="font-semibold">Failed.</span> {i.error}
                   </span>
                 ) : (
-                  <span className="text-xs text-graphite/80">{LABEL[i.state]}</span>
+                  <span className="text-xs text-graphite/80">
+                    {i.state === "duplicate" ? duplicateLabel : LABEL[i.state]}
+                  </span>
                 )}
               </span>
             </li>

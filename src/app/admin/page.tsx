@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRightIcon, PlusIcon } from "lucide-react";
+import { ArrowRightIcon, GalleryHorizontalIcon, PlusIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { requireMember } from "@/lib/admin";
+import { canFeature, requireMember } from "@/lib/admin";
 
 export const metadata = { title: "Your works" };
 
@@ -51,6 +51,7 @@ async function Works() {
     .eq("member_slug", member.slug)
     .order("updated_at", { ascending: false });
   const works = (data ?? []) as Row[];
+  const curator = await canFeature(supabase);
   const published = works.filter((w) => w.published).length;
 
   return (
@@ -60,14 +61,24 @@ async function Works() {
           <h1 className="font-brand text-[clamp(2.25rem,6vw,4rem)] leading-[0.95] tracking-[-0.02em]">
             {member.name}&apos;s works
           </h1>
-          <Button asChild variant="ink" size="lg" className="self-start">
-            <Link href="/admin/works/new">
-              <PlusIcon aria-hidden />
-              New work
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="ink" size="lg">
+              <Link href="/admin/works/new">
+                <PlusIcon aria-hidden />
+                New work
+              </Link>
+            </Button>
+            {curator && (
+              <Button asChild variant="secondary" size="lg">
+                <Link href="/admin/featured">
+                  <GalleryHorizontalIcon aria-hidden />
+                  Featured slideshow
+                </Link>
+              </Button>
+            )}
+          </div>
         </div>
-        <dl className="grid grid-cols-3 content-end gap-4 bg-tiffany p-5 text-graphite sm:p-6">
+        <dl className="grid grid-cols-3 content-end gap-4 keep-light bg-tiffany p-5 text-graphite sm:p-6">
           {[
             ["Works", works.length],
             ["Published", published],

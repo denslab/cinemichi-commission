@@ -1,6 +1,6 @@
 import "server-only";
 import { connection } from "next/server";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { env } from "./env";
 import { MEMBERS, type MemberSlug } from "./members";
 import { supabaseSession } from "./supabase-session";
@@ -45,4 +45,17 @@ export async function memberOrNull() {
   const { data: slug, error } = await supabase.rpc("current_member");
   const member = !error && slug ? MEMBERS.find((m) => m.slug === slug) : undefined;
   return member ? { supabase, member: member as { slug: MemberSlug; name: string } } : null;
+}
+
+/** Whether this member curates the home page slideshow (members.can_feature; RLS enforces it too). */
+export async function canFeature(supabase: Awaited<ReturnType<typeof supabaseSession>>) {
+  const { data } = await supabase.rpc("can_feature");
+  return data === true;
+}
+
+/** Featured slideshow pages and actions: a member with can_feature, or a 404. */
+export async function requireCurator() {
+  const auth = await requireMember();
+  if (!(await canFeature(auth.supabase))) notFound();
+  return auth;
 }

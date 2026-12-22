@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 import { FrameSequence } from "@/components/frame-sequence";
 import { findWork, isSketch, workSlugs } from "@/lib/catalog";
 import type { WorkCard } from "@/lib/catalog-types";
+import { instagramUrl } from "@/lib/instagram";
 
 export function generateStaticParams() {
   return workSlugs();
@@ -32,6 +33,31 @@ function Spec({
       <dt className="text-[11px] leading-5 text-graphite/80">{label}</dt>
       <dd className="text-sm leading-5">{children}</dd>
     </div>
+  );
+}
+
+/** An Instagram profile, opened in a new tab. */
+function Instagram({
+  handle,
+  children,
+}: {
+  handle: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={instagramUrl(handle)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group/ig inline-flex items-baseline gap-1 underline decoration-graphite/40 underline-offset-[3px] transition-[text-decoration-color] hover:decoration-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-graphite focus-visible:ring-offset-2 focus-visible:ring-offset-tiffany"
+    >
+      {children}
+      <ArrowUpRightIcon
+        aria-hidden
+        className="size-3 shrink-0 self-center transition-transform group-hover/ig:-translate-y-px group-hover/ig:translate-x-px"
+      />
+      <span className="sr-only">(Instagram, opens in a new tab)</span>
+    </a>
   );
 }
 
@@ -118,13 +144,32 @@ async function Work({ params }: Pick<PageProps<"/works/[slug]">, "params">) {
           )}
         </div>
 
-        <aside className="bg-tiffany p-5 text-graphite sm:p-6">
+        <aside className="keep-light bg-tiffany p-5 text-graphite sm:p-6">
           <div className="flex items-baseline justify-between text-[11px] text-graphite/80">
             <p>{work.kind === "commission" ? "Commission" : "Collaboration"}</p>
             {isSketch() && <p>Placeholder details</p>}
           </div>
           <dl className="mt-4 border-t border-graphite/20">
-            <Spec label="Member">{work.memberName}</Spec>
+            <Spec label="Photographer">
+              {work.memberInstagram ? (
+                <Instagram handle={work.memberInstagram}>
+                  {work.memberName} - @{work.memberInstagram}
+                </Instagram>
+              ) : (
+                work.memberName
+              )}
+            </Spec>
+            {work.client && (
+              <Spec label="Client">
+                {work.client.instagram ? (
+                  <Instagram handle={work.client.instagram}>
+                    @{work.client.instagram}
+                  </Instagram>
+                ) : (
+                  work.client.label
+                )}
+              </Spec>
+            )}
             {work.place && <Spec label="Place">{work.place}</Spec>}
             {work.year && <Spec label="Year">{work.year}</Spec>}
             <Spec label="Frames">
