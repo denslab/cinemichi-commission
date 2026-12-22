@@ -179,7 +179,8 @@ function AnimatedTabsList({
           variant === "pill" && "h-10 w-fit max-w-full gap-0.5 rounded-full bg-muted p-1 ring-1 ring-inset ring-border/60",
           variant === "line" && "-mb-px h-10 gap-5",
           variant === "cells" && "h-12 w-full gap-0 divide-x divide-border",
-          variant === "folder" && "h-12 w-full items-end gap-px sm:gap-0.5",
+          // Folder: tabs keep their width on phones and the row scrolls; from sm they share the width.
+          variant === "folder" && "h-12 w-full items-end gap-0.5",
           className
         )}
         {...props}
@@ -198,7 +199,7 @@ function AnimatedTabsList({
         />
         {children}
       </TabsPrimitive.List>
-      {edges.start && (
+      {edges.start && variant !== "folder" && (
         <button
           type="button"
           tabIndex={-1}
@@ -209,7 +210,7 @@ function AnimatedTabsList({
           <ChevronLeftIcon />
         </button>
       )}
-      {edges.end && (
+      {edges.end && variant !== "folder" && (
         <button
           type="button"
           tabIndex={-1}
@@ -224,7 +225,7 @@ function AnimatedTabsList({
   )
 }
 
-function AnimatedTabsTrigger({ className, value, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+function AnimatedTabsTrigger({ className, value, children, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   const { variant } = useTabs()
   return (
     <TabsPrimitive.Trigger
@@ -243,11 +244,42 @@ function AnimatedTabsTrigger({ className, value, ...props }: React.ComponentProp
         // The open tab rises, carries a Tiffany label strip and shares the panel's
         // fill below it. The only element allowed a radius (data-radius, theme.css).
         variant === "folder" &&
-          "isolate h-10 min-w-0 flex-1 justify-start bg-transparent pl-1.5 pr-2 text-xs font-medium text-foreground/75 transition-[height,color] duration-200 ease-out [--tab-fill:var(--secondary)] hover:text-foreground hover:[--tab-fill:color-mix(in_oklab,var(--tiffany)_40%,var(--lychee))] focus-visible:ring-inset data-[state=active]:h-12 data-[state=active]:text-foreground data-[state=active]:[--tab-fill:var(--surface)] before:absolute before:inset-y-0 before:left-0 before:right-[22px] before:-z-5 before:rounded-tl-[9px] before:bg-(--tab-fill) before:transition-colors after:absolute after:inset-y-0 after:right-[11px] after:-z-10 after:w-6 after:origin-top after:skew-x-[12deg] after:rounded-tr-[9px] after:bg-(--tab-fill) after:transition-colors data-[state=active]:before:shadow-[inset_0_3px_0_var(--tiffany)] data-[state=active]:after:shadow-[inset_0_3px_0_var(--tiffany)] sm:pl-4 sm:pr-10 sm:text-sm sm:before:right-7 sm:after:right-[18px] sm:after:w-9 sm:after:skew-x-[20deg]",
+          cn(
+            // Shape: rounded tip (::before) + slanted shoulder (::after); both read --tab-fill.
+            "isolate h-10 min-w-0 flex-none justify-start bg-transparent pl-3.5 pr-8 text-sm font-medium sm:flex-1 text-foreground/75 [--tab-fill:var(--secondary)] focus-visible:ring-inset",
+            "before:absolute before:inset-y-0 before:left-0 before:right-7 before:-z-5 before:rounded-tl-[9px] before:bg-(--tab-fill)",
+            "after:absolute after:inset-y-0 after:right-[18px] after:-z-10 after:w-9 after:origin-top after:skew-x-[20deg] after:rounded-tr-[9px] after:bg-(--tab-fill)",
+            "sm:pl-4 sm:pr-10",
+            // Tiffany label strip: always present, 0px tall until open, so it grows instead of popping.
+            "before:shadow-[inset_0_0_0_var(--tiffany)] after:shadow-[inset_0_0_0_var(--tiffany)] data-[state=active]:before:shadow-[inset_0_3px_0_var(--tiffany)] data-[state=active]:after:shadow-[inset_0_3px_0_var(--tiffany)]",
+            // Open tab rises 8px; the label keeps its place (pt-2 matches the rise).
+            "data-[state=active]:h-12 data-[state=active]:pt-2 data-[state=active]:text-foreground data-[state=active]:[--tab-fill:var(--surface)]",
+            "hover:text-foreground hover:[--tab-fill:color-mix(in_oklab,var(--tiffany)_40%,var(--lychee))]",
+            // One motion: rise, fill and strip together, 240ms ease-out; still under reduced motion.
+            "transition-[height,padding-top,color] duration-240 ease-[cubic-bezier(0.22,1,0.36,1)] before:transition-[background-color,box-shadow] before:duration-240 after:transition-[background-color,box-shadow] after:duration-240",
+            "motion-reduce:transition-none motion-reduce:before:transition-none motion-reduce:after:transition-none"
+          ),
         className
       )}
       {...props}
-    />
+    >
+      {children}
+      {variant === "folder" && (
+        <>
+          {/* Concave fillets: where the open tab meets the panel the corner curves out
+              instead of meeting at a right angle. Hidden on the outer tabs, whose
+              edge lines up with the panel's own edge. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -left-[9px] bottom-0 size-[9px] bg-[radial-gradient(circle_at_0_0,transparent_9px,var(--surface)_9.5px)] opacity-0 transition-opacity duration-240 in-data-[state=active]:opacity-100 motion-reduce:transition-none [button:first-of-type>&]:hidden"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-[9px] bottom-0 size-[9px] bg-[radial-gradient(circle_at_100%_0,transparent_9px,var(--surface)_9.5px)] opacity-0 transition-opacity duration-240 in-data-[state=active]:opacity-100 motion-reduce:transition-none [button:last-of-type>&]:hidden"
+          />
+        </>
+      )}
+    </TabsPrimitive.Trigger>
   )
 }
 
