@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { TAGS } from "@/lib/data";
 import { env } from "@/lib/env";
 import { ingestImage, slugFromCaption, type SourceRef } from "@/lib/media/ingest";
-import { BOT_DOWNLOAD_LIMIT, downloadBuffer, type TgMessage } from "@/lib/telegram";
+import { BOT_DOWNLOAD_LIMIT, downloadBuffer, ORIGINAL_TIMEOUT, type TgMessage } from "@/lib/telegram";
 
 /**
  * Telegram calls this when a file is posted in the Telegram Drive channel
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   after(async () => {
     const workSlug = slugFromCaption(msg.caption);
     const result = await ingestImage({
-      original: await downloadBuffer(file.file_id),
+      original: await downloadBuffer(file.file_id, ORIGINAL_TIMEOUT),
       source: { ...file, chat_id: msg.chat.id, message_id: msg.message_id },
       fileName: file.file_name ?? `tg-${msg.message_id}.jpg`,
       workSlug,

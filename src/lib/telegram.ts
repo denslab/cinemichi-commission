@@ -34,7 +34,12 @@ export class TelegramError extends Error {
   }
 }
 
-async function call<T>(method: string, body: FormData | Record<string, unknown>, attempt = 0): Promise<T> {
+async function call<T>(
+  method: string,
+  body: FormData | Record<string, unknown>,
+  signal?: AbortSignal,
+  attempt = 0,
+): Promise<T> {
   const { TELEGRAM_BOT_TOKEN } = env.telegram();
   const isForm = body instanceof FormData;
   const res = await fetch(`${API}/bot${TELEGRAM_BOT_TOKEN}/${method}`, {
@@ -42,6 +47,7 @@ async function call<T>(method: string, body: FormData | Record<string, unknown>,
     headers: isForm ? undefined : { "content-type": "application/json" },
     body: isForm ? body : JSON.stringify(body),
     cache: "no-store",
+    signal,
   });
   const data = (await res.json().catch(() => null)) as TgResult<T> | null;
   if (data?.ok) return data.result;
@@ -50,7 +56,7 @@ async function call<T>(method: string, body: FormData | Record<string, unknown>,
   const retryAfter = data && !data.ok ? data.parameters?.retry_after : undefined;
   if (attempt < 4 && (code === 429 || code >= 500)) {
     await sleep(retryAfter ? retryAfter * 1000 + 250 : 1000 * 2 ** attempt);
-    return call<T>(method, body, attempt + 1);
+    return call<T>(method, body, signal, attempt + 1);
   }
   // Never include the URL: it carries the bot token.
   throw new TelegramError(`Telegram ${method} gagal (${code}): ${data && !data.ok ? data.description : res.statusText}`, code);
@@ -62,29 +68,49 @@ async function call<T>(method: string, body: FormData | Record<string, unknown>,
 const pathCache = new Map<string, { path: string; until: number }>();
 const PATH_TTL = 50 * 60 * 1000;
 
-async function filePath(fileId: string): Promise<string> {
+async function filePath(fileId: string, signal: AbortSignal): Promise<string> {
   const hit = pathCache.get(fileId);
   if (hit && hit.until > Date.now()) return hit.path;
-  const file = await call<{ file_path?: string; file_size?: number }>("getFile", { file_id: fileId });
+  const file = await call<{ file_path?: string; file_size?: number }>("getFile", { file_id: fileId }, signal);
   if (!file.file_path) throw new TelegramError("File terlalu besar untuk Bot API (>20 MB)", 413);
   if (pathCache.size > 2000) pathCache.clear();
   pathCache.set(fileId, { path: file.file_path, until: Date.now() + PATH_TTL });
   return file.file_path;
 }
 
-/** Streams a file from Telegram. The caller owns the response body. */
-export async function downloadFile(fileId: string): Promise<Response> {
+const DOWNLOAD_ATTEMPTS = 3;
+/** Per attempt. Fits a rendition; originals (up to 20 MB) need ORIGINAL_TIMEOUT. */
+const RENDITION_TIMEOUT = 8_000;
+export const ORIGINAL_TIMEOUT = 60_000;
+
+async function downloadOnce(fileId: string, timeout: number): Promise<Buffer> {
   const { TELEGRAM_BOT_TOKEN } = env.telegram();
-  const path = await filePath(fileId);
-  const res = await fetch(`${API}/file/bot${TELEGRAM_BOT_TOKEN}/${path}`, { cache: "no-store" });
+  // Covers the path lookup, the connection and the whole body.
+  const signal = AbortSignal.timeout(timeout);
+  const path = await filePath(fileId, signal);
+  const res = await fetch(`${API}/file/bot${TELEGRAM_BOT_TOKEN}/${path}`, { cache: "no-store", signal });
+  // An expired path: the next attempt looks it up again.
   if (res.status === 404) pathCache.delete(fileId);
-  if (!res.ok || !res.body) throw new TelegramError(`Unduh file gagal (${res.status})`, res.status);
-  return res;
+  if (!res.ok) throw new TelegramError(`Unduh file gagal (${res.status})`, res.status);
+  return Buffer.from(await res.arrayBuffer());
 }
 
-export async function downloadBuffer(fileId: string): Promise<Buffer> {
-  const res = await downloadFile(fileId);
-  return Buffer.from(await res.arrayBuffer());
+/**
+ * Downloads a file, retrying dropped or stalled connections: Telegram fails
+ * one now and then, and each failure would be a broken photo on the site.
+ * Buffered, not streamed, so a connection lost midway is retried too.
+ */
+export async function downloadBuffer(fileId: string, timeout = RENDITION_TIMEOUT): Promise<Buffer> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await downloadOnce(fileId, timeout);
+    } catch (err) {
+      // 400: Telegram doesn't know this id. 413: over the bot limit. Neither changes on a retry.
+      const final = err instanceof TelegramError && (err.code === 400 || err.code === 413);
+      if (final || attempt >= DOWNLOAD_ATTEMPTS) throw err;
+      await sleep(250 * attempt);
+    }
+  }
 }
 
 // ---- upload ----------------------------------------------------------------
