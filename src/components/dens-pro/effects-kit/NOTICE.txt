@@ -1,0 +1,6 @@
+Powered by Paper Shaders:
+https://shaders.paper.design
+
+The shader programs in this folder are modified versions of files from
+https://github.com/paper-design/shaders (Apache-2.0). Changes by Denslab are
+listed at the top of each file.

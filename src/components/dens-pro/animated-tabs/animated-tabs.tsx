@@ -21,7 +21,7 @@ import { SPRINGS } from "../motion-kit/spring"
 
 // "cells" is a Commission addition: equal cells split by hairlines; the marker is a solid ink cell.
 // Inactive hover uses a translucent fill so the sliding marker stays visible behind it.
-type Variant = "pill" | "line" | "cells"
+type Variant = "pill" | "line" | "cells" | "folder"
 
 interface Ctx {
   value: string
@@ -179,6 +179,7 @@ function AnimatedTabsList({
           variant === "pill" && "h-10 w-fit max-w-full gap-0.5 rounded-full bg-muted p-1 ring-1 ring-inset ring-border/60",
           variant === "line" && "-mb-px h-10 gap-5",
           variant === "cells" && "h-12 w-full gap-0 divide-x divide-border",
+          variant === "folder" && "h-12 w-full items-end gap-px sm:gap-0.5",
           className
         )}
         {...props}
@@ -191,7 +192,8 @@ function AnimatedTabsList({
             "pointer-events-none absolute left-0 will-change-transform",
             variant === "pill" && "inset-y-1 rounded-full bg-card shadow-[0_1px_2px_rgb(15_23_22/0.08),0_2px_8px_-2px_rgb(15_23_22/0.1)]",
             variant === "line" && "bottom-0 h-0.5 rounded-full bg-foreground",
-            variant === "cells" && "inset-y-0 bg-rail"
+            variant === "cells" && "inset-y-0 bg-rail",
+            variant === "folder" && "hidden"
           )}
         />
         {children}
@@ -228,6 +230,7 @@ function AnimatedTabsTrigger({ className, value, ...props }: React.ComponentProp
     <TabsPrimitive.Trigger
       data-slot="animated-tabs-trigger"
       data-value={value}
+      data-radius={variant === "folder" ? "" : undefined}
       value={value}
       className={cn(
         "relative z-10 inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap text-sm font-semibold text-muted-foreground transition-colors duration-200 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:text-foreground [&_svg]:size-4 [&_svg]:shrink-0",
@@ -235,6 +238,12 @@ function AnimatedTabsTrigger({ className, value, ...props }: React.ComponentProp
         variant === "line" && "h-full rounded-sm px-0.5",
         variant === "cells" &&
           "h-full min-w-0 flex-1 px-1.5 text-[13px] font-medium text-foreground/80 hover:bg-tiffany/35 hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary-foreground sm:px-4 sm:text-sm",
+        // Folder index tabs, after the brand's folder mark: a rounded tip on the left
+        // (::before) and a slanted, rounded shoulder on the right (::after, skewed).
+        // The open tab rises, carries a Tiffany label strip and shares the panel's
+        // fill below it. The only element allowed a radius (data-radius, theme.css).
+        variant === "folder" &&
+          "isolate h-10 min-w-0 flex-1 justify-start bg-transparent pl-1.5 pr-2 text-xs font-medium text-foreground/75 transition-[height,color] duration-200 ease-out [--tab-fill:var(--secondary)] hover:text-foreground hover:[--tab-fill:color-mix(in_oklab,var(--tiffany)_40%,var(--lychee))] focus-visible:ring-inset data-[state=active]:h-12 data-[state=active]:text-foreground data-[state=active]:[--tab-fill:var(--surface)] before:absolute before:inset-y-0 before:left-0 before:right-[22px] before:-z-5 before:rounded-tl-[9px] before:bg-(--tab-fill) before:transition-colors after:absolute after:inset-y-0 after:right-[11px] after:-z-10 after:w-6 after:origin-top after:skew-x-[12deg] after:rounded-tr-[9px] after:bg-(--tab-fill) after:transition-colors data-[state=active]:before:shadow-[inset_0_3px_0_var(--tiffany)] data-[state=active]:after:shadow-[inset_0_3px_0_var(--tiffany)] sm:pl-4 sm:pr-10 sm:text-sm sm:before:right-7 sm:after:right-[18px] sm:after:w-9 sm:after:skew-x-[20deg]",
         className
       )}
       {...props}

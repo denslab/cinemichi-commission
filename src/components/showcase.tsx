@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ImageIcon, PlayIcon } from "lucide-react";
+import { DitherField } from "@/components/dens-pro/effects-kit/dither-field";
 import {
   AnimatedTabs,
   AnimatedTabsContent,
@@ -142,7 +143,9 @@ export function Showcase({
   return (
     <AnimatedTabs value={active} onValueChange={setActive} className="gap-0">
       <div className="grid border-b border-border lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1fr)_480px]">
-        <div className="flex items-end px-5 pb-8 pt-14 sm:px-8 sm:pb-10 sm:pt-24">
+        <div className="relative isolate flex items-end overflow-hidden px-5 pb-8 pt-14 sm:px-8 sm:pb-10 sm:pt-24">
+          {/* Ink dither behind the title: graphite at 35% on lychee, still under reduced motion. */}
+          <DitherField preset="ink" className="absolute inset-0 -z-10" />
           <h1 className="inline-flex flex-col items-end font-brand">
             <span className="text-[clamp(2.75rem,11.5vw,6rem)] font-normal leading-[0.9] tracking-[-0.02em]">
               Commission
@@ -155,12 +158,14 @@ export function Showcase({
         <Index tab={tab} works={worksOf(tab.slug)} sketch={sketch} />
       </div>
 
-      <div className="border-b border-border">
-        <AnimatedTabsList variant="cells" aria-label="Filter work by member">
+      {/* Home only: the folder tabs and their panel sit inset from the screen edge,
+          like a folder on a desk. The work page stays full-bleed. */}
+      <div className="bg-background px-3 pt-2 sm:px-6">
+        <AnimatedTabsList variant="folder" aria-label="Filter work by member">
           {TABS.map((t) => (
             <AnimatedTabsTrigger key={t.slug} value={t.slug}>
               {t.name}
-              <AnimatedTabsCount className="hidden in-data-[state=active]:text-tiffany sm:inline">
+              <AnimatedTabsCount className="hidden in-data-[state=active]:text-foreground sm:inline">
                 {worksOf(t.slug).length}
               </AnimatedTabsCount>
             </AnimatedTabsTrigger>
@@ -170,7 +175,9 @@ export function Showcase({
 
       {/* MasonryFeed decides what to render from its position on screen, so
           only the active tab mounts a feed. */}
-      <AnimatedTabsPanels className="bg-surface p-3 sm:p-6">
+      {/* Dot grid after Dens-UI Pro's DotGrid "subtle" preset (made finer at the user's request: 1px dots, 14px apart, ink at 22%),
+          drawn in CSS: the gallery grows with every work, too tall for one WebGL canvas on phones. */}
+      <AnimatedTabsPanels className="mx-3 bg-surface sm:mx-6 bg-[radial-gradient(circle,color-mix(in_oklab,var(--foreground)_22%,transparent)_1px,transparent_1.1px)] bg-size-[14px_14px] bg-position-[7px_7px] p-3 sm:p-6">
         {TABS.map((t) => (
           <AnimatedTabsContent key={t.slug} value={t.slug}>
             {sketch && (

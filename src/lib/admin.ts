@@ -1,5 +1,7 @@
 import "server-only";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { env } from "./env";
 import { MEMBERS, type MemberSlug } from "./members";
 import { supabaseSession } from "./supabase-session";
 
@@ -9,6 +11,8 @@ import { supabaseSession } from "./supabase-session";
  * database's RLS policies enforce the same rule on every write.
  */
 export async function requireMember() {
+  await connection();
+  if (!env.hasSupabase()) redirect("/login?error=setup");
   const supabase = await supabaseSession();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/login");
